@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Steel Mill</title>
+  <!-- Original vectors. Inferred visual cues: blue housing, yellow door, side louvers, paired banded stacks. Pad, hardware and proportions are original interpretations. -->
+  <path fill="#203035" opacity=".17" d="m9 97 55-33 57 33-1 5-54 24-53-21z"/>
+  <path fill="#344b51" d="m10 94 54-31 54 31v6l-53 23-55-23z"/>
+  <path fill="#678b8b" d="m10 94 54-31 54 31-53 24z"/>
+  <path fill="#31538a" d="M65 62 105 38v51l-40 23z"/>
+  <path fill="#548ad0" d="m24 43 41 19v50L24 93z"/>
+  <path fill="#86b4e8" d="m25 49 40 19v4L25 53z"/>
+  <path fill="#233244" d="m23 39 40-23 43 20v8L65 67 23 47z"/>
+  <path fill="#536177" d="m23 39 40-23 43 20-41 24z"/>
+  <path fill="#384558" d="m30 39 33-19 35 16-33 19z"/>
+  <path fill="#283444" d="m57 39 17-10 15 7v7L73 53l-16-7z"/>
+  <path fill="#8395a0" d="m57 39 17-10 15 7-16 10z"/>
+  <path fill="#364b53" d="m65 39 10-6 7 3-10 6z"/>
+  <g stroke="#bfab8e" stroke-width=".8">
+    <path fill="#eee3ca" d="M50 14q6-5 12 0v19q-6 5-12 0z"/>
+    <path fill="#eee3ca" d="M37 18q6-5 12 0v24q-6 5-12 0z"/>
+  </g>
+  <path fill="#b94a36" d="M50 17q6 4 12 0v4q-6 4-12 0zm0 9q6 4 12 0v4q-6 4-12 0zM37 22q6 4 12 0v4q-6 4-12 0zm0 10q6 4 12 0v4q-6 4-12 0z"/>
+  <path fill="#3e4649" d="M52 13q4-3 8 0-4 3-8 0zm-13 4q4-3 8 0-4 3-8 0z"/>
+  <path fill="#283544" d="m32 61 24 11v35l-24-11zm40 10 27-16v33l-27 16z"/>
+  <path fill="#d5a339" d="m36 67 16 7v31l-16-7z"/>
+  <path fill="#b3dbe0" d="m40 73 8 4v9l-8-4z"/>
+  <circle cx="48" cy="92" r="1.5" fill="#664529"/>
+  <path fill="#8ca5b0" d="m76 73 19-11v4L76 77zm0 8 19-11v4L76 85zm0 8 19-11v4L76 93zm0 8 19-11v3l-19 11z"/>
+  <path fill="#b5c8bf" d="m24 97 9 4-4 2-9-4zm64 7 13-7 4 2-13 7z"/>
+</svg>

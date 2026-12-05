@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Power Plant</title>
+  <path fill="#282727" opacity=".18" d="m7 89 56-32 58 33v7l-56 32L7 96z"/>
+  <path fill="#5a5552" d="m7 85 56-32 58 32v7l-56 32L7 92z"/>
+  <path fill="#857b71" d="m7 85 58 33v6L7 92z"/>
+  <path fill="#b7a593" d="m7 85 56-32 58 32-56 33z"/>
+  <path fill="#6e6661" d="m16 85 47-27 49 27-47 27z"/>
+  <path fill="#814537" d="m76 70 3-49h12l3 49c0 7-18 7-18 0zm19 6 2-37h10l3 37c0 6-15 6-15 0z"/>
+  <path fill="#d68b66" d="m76 70 3-49h5l-1 55c-4 0-7-2-7-6zm19 6 2-37h4l-1 42c-3-1-5-3-5-5z"/>
+  <path fill="#ead5b1" d="M78 32q7 4 14 0l.4 7q-7.5 4-14.8 0zm18 16q6 3 12 0l.5 6q-6.5 3-12.8 0z"/>
+  <ellipse cx="85" cy="21" rx="6" ry="3" fill="#efb68e"/>
+  <ellipse cx="85" cy="21" rx="3.5" ry="1.5" fill="#463730"/>
+  <ellipse cx="102" cy="39" rx="5" ry="2.5" fill="#efb68e"/>
+  <ellipse cx="102" cy="39" rx="3" ry="1.2" fill="#463730"/>
+  <path fill="#8a4c38" d="m25 59 32-18 34 19v27l-32 19-34-19z"/>
+  <path fill="#bf7754" d="m25 59 34 19v28L25 87z"/>
+  <path fill="#354a50" d="m24 58 32-19 37 21-34 20z"/>
+  <path fill="#698083" d="m27 56 29-17 13 7-29 17zm16 9 29-17 16 9-30 17z"/>
+  <path stroke="#a4b1a6" stroke-width="1.5" d="m47 66 29-17m-23 21 29-17"/>
+  <path fill="#573b33" d="m32 69 21 12v18L32 87z"/>
+  <path fill="#a8a397" d="m35 74 15 9v12l-15-9z"/>
+  <path fill="none" stroke="#6e7775" d="m35 78 15 9m-15-5 15 9"/>
+  <path fill="#efbc73" d="m65 82 8-5v7l-8 5zm12-7 8-5v7l-8 5z"/>
+  <path fill="none" stroke="#483b31" stroke-width="6" stroke-linejoin="round" d="M81 86v8l15 8"/>
+  <path fill="none" stroke="#e7a64e" stroke-width="3" stroke-linejoin="round" d="M81 86v8l15 8"/>
+</svg>

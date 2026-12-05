@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Builder House</title>
+  <path fill="#203137" opacity=".17" d="m10 104 44-27 66 13-27 31-75-9z"/>
+  <path fill="#77786a" d="M9 100 48 73l69 14v8l-29 22-74-10z"/>
+  <path fill="#9c9983" d="m9 100 39-27 69 14-30 24z"/>
+  <path fill="#547187" d="M24 49 51 35l26 23v49L24 96z"/>
+  <path fill="#385467" d="m77 58 26-21v49l-26 21z"/>
+  <path fill="#e4e6d9" d="m17 48 34-18 25-16-30 17z"/>
+  <path fill="#fff4de" d="m50 29 26-16 34 24-33 24z"/>
+  <path fill="#cfc9b5" d="m17 48 33-19 27 32v5L49 35 17 53z"/>
+  <path fill="#eee2ca" d="m77 61 33-24v5L77 66z"/>
+  <path fill="#213949" d="m34 59 35 7v39l-35-7z"/>
+  <path fill="#718d9e" d="m39 65 25 5v33l-25-5z"/>
+  <path fill="#e28a3e" d="m42 71 19 4v11l-19-4z"/>
+  <path fill="none" stroke="#fff0cb" stroke-width="2.5" d="m44 72 6 11m2-9 6 11"/>
+  <path fill="#3e5b72" d="m42 87 19 4v9l-19-4z"/>
+  <path fill="#263e4d" d="m44 48 3-5 8 2 3 6zM83 69l14-11v16L83 85z"/>
+  <path fill="#a5c4c6" d="m86 70 3-2v10l-3 2zm6-5 3-2v10l-3 2z"/>
+  <path fill="#77392d" d="m94 90 8-5 8 4v10l-9 6-7-3z"/>
+  <path fill="#cb6143" d="m94 90 7 3v12l-7-3zm7 3 9-4v10l-9 6z"/>
+  <path fill="#f3a268" d="m94 90 8-5 8 4-9 4z"/>
+</svg>

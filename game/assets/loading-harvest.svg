@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1320" role="img" aria-labelledby="title">
+<title id="title">Rillbarrow cover illustration: mill, wheat and a delivery road</title>
+<defs>
+ <linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#1F675C"/><stop offset="1" stop-color="#B9DEA1"/></linearGradient>
+ <linearGradient id="grass" x2="0%" y2="100%"><stop stop-color="#99BB59"/><stop offset="1" stop-color="#406C47"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#FFF1B0"/><stop offset="1" stop-color="#F4C360"/></radialGradient>
+ <g id="pine"><path fill="#173E35" d="M-6 2h12v17H-6z"/><path fill="#25634D" d="M0-102 21-61 12-61 32-37 23-37 42-7Q0 5-42-7l19-30h-9l20-24h-9z"/><path fill="#6E9E66" d="M0-102v95l-42 0 19-30h-9l20-24h-9z"/></g>
+ <g id="wheat" stroke-linecap="round"><path d="M0 26Q3 0-3-31" fill="none" stroke="#9B682C" stroke-width="3"/><path fill="#F2BF58" d="M0-4q-16-1-16-14Q-5-16 0-4m0 9q13-2 17-17Q5-9 0 5m-2-20q-13-4-12-15 9 2 12 15m1 3q13-3 12-16Q2-25-1-12m-2-7q6-10-2-20-6 9 2 20"/></g>
+ <g id="row"><use href="#wheat"/><use href="#wheat" x="29" y="-14"/><use href="#wheat" x="58" y="-28"/><use href="#wheat" x="87" y="-42"/><use href="#wheat" x="116" y="-56"/><use href="#wheat" x="145" y="-70"/><use href="#wheat" x="174" y="-84"/><use href="#wheat" x="203" y="-98"/><use href="#wheat" x="232" y="-112"/></g>
+ <g id="sail"><path fill="#573A2E" d="M-5 5h10v-157H-5z"/><path fill="#FFF4DA" d="M5-39v-115h39v96z"/><path d="M7-142h34M7-116h34M7-90h34M7-65h34M22-148v95" fill="none" stroke="#CEAB75" stroke-width="3"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1920v1320H0z"/>
+<circle cx="1105" cy="368" r="110" fill="#EFD68B" opacity=".23"/><circle cx="1105" cy="368" r="83" fill="url(#sun)"/>
+<path d="M0 489q270-150 532 5T1000 491q467-221 920-40v309H0z" fill="#78A373"/>
+<path d="M0 575q349-172 716 12t624-35q262-155 580 4v764H0z" fill="url(#grass)"/>
+<path d="M0 706q366-146 668 29t680 27q266-80 572-31v100q-270-39-478 48-408 177-779-19Q373 706 0 861z" fill="#4E9292"/>
+<path d="M0 762q296-108 553 13m874 63q235-100 493-73" fill="none" stroke="#B6DCAF" stroke-width="7" opacity=".8"/>
+<path fill="#659550" d="m475 679 536-268 484 250-502 326z"/><path fill="#315C44" d="m475 679 518 308 502-326v43l-502 327-518-309z"/>
+<path fill="#D9AD69" d="m745 845 532-310 33 17-526 316z"/>
+<path fill="#B17646" d="m634 697 363-175 179 100-345 198z"/>
+<path fill="#D29146" d="m654 697 343-163 158 89-325 182z"/>
+<g transform="translate(682 700)"><use href="#row"/><use href="#row" x="33" y="21"/><use href="#row" x="67" y="42"/><use href="#row" x="101" y="63"/><use href="#row" x="135" y="84"/></g>
+<g transform="translate(933 593)">
+ <ellipse cx="60" cy="20" rx="103" ry="34" fill="#244C35" opacity=".35"/>
+ <path fill="#D5AA71" d="M-59 8-47-134Q0-159 50-134L65 8Q0 43-59 8z"/>
+ <path fill="#FFF1CB" d="M-59 8-47-134 3-139 10 25Q-25 27-59 8z"/>
+ <path fill="#B45C47" d="M-66-130 1-216 68-133Q8-97-66-130z"/>
+ <path fill="#E89664" d="m-66-130 67-86 2 102q-36 1-69-16z"/>
+ <path fill="#684D3A" d="M-24 19v-40a17 21 0 0 1 34 0v46q-18 0-34-6z"/>
+ <g transform="translate(-21 -117) rotate(33)"><use href="#sail"/><use href="#sail" transform="rotate(90)"/><use href="#sail" transform="rotate(180)"/><use href="#sail" transform="rotate(270)"/><circle r="15" fill="#E89664" stroke="#573A2E" stroke-width="5"/></g>
+</g>
+<g transform="translate(1100 709)">
+ <ellipse cx="26" cy="27" rx="68" ry="18" fill="#264B36" opacity=".35"/>
+ <path fill="#AD5545" d="m-43-13 30-28 60 17 26 33-37 21-79-23z"/>
+ <path fill="#F2BF58" d="m-13-41 60 17-36 19-54-8z"/><path fill="#96C5A3" d="m47-20 19 24-27 15-23-21z"/>
+ <path fill="#FFF4DA" d="m64 13 9-5v7l-9 5z"/>
+ <ellipse cx="-23" cy="17" rx="11" ry="15" fill="#173E35"/><ellipse cx="24" cy="31" rx="11" ry="15" fill="#173E35"/><circle cx="24" cy="31" r="5" fill="#D9AD69"/>
+</g>
+<use href="#pine" x="610" y="635"/><use href="#pine" x="678" y="604" transform="translate(136 120) scale(.8)"/><use href="#pine" x="1292" y="611"/><use href="#pine" x="1363" y="645"/><use href="#pine" x="1202" y="878"/><use href="#pine" x="745" y="884"/>
+<path d="M0 1052q297-76 514 12t438 5q367-90 504-29t464-31v311H0z" fill="#467750"/>
+<g opacity=".9"><use href="#pine" transform="translate(276 1126)scale(1.7)"/><use href="#pine" transform="translate(135 1164)scale(2.2)"/><use href="#pine" transform="translate(1665 1116)scale(1.6)"/><use href="#pine" transform="translate(1813 1204)scale(2.6)"/></g>
+</svg>

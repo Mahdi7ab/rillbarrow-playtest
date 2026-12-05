@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 84">
+  <defs>
+    <clipPath id="round"><circle cx="42" cy="42" r="42"/></clipPath>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#1d6048"/><stop offset="1" stop-color="#78ac62"/></linearGradient>
+  </defs>
+  <g clip-path="url(#round)">
+    <path fill="url(#grass)" d="M0 0h84v84H0z"/>
+    <path fill="#a6c468" opacity=".55" d="M42 40 11 0H25zM42 40 37 0h12zm0 0L60 0h14zm0 0L84 8v17zm0 0L84 37v11zm0 0L0 47V35zm0 0L0 25V11z"/>
+    <path fill="#3e7853" d="M0 66 23 54l19 8 20-8 22 12v18H0z"/>
+    <path fill="#194842" d="M0 76l33-6 28 1 23 6v7H0z"/>
+    <path fill="#285d80" d="M23 84l4-16h30l4 16z"/>
+    <path fill="#6ea9cf" d="M29 79l-4-17 8-8h18l8 8-4 17z"/>
+    <path fill="#a9d8e5" d="m25 62 8-8h18l8 8z"/>
+    <path fill="#4988b4" d="M43 62h16l-4 17H43z"/>
+    <path d="M42 9l8 15 16 3-12 12 2 17-14-8-15 8 3-17-12-12 17-3z" fill="#8a5526" transform="translate(0 2)"/>
+    <path d="M42 9l8 15 16 3-12 12 2 17-14-8-15 8 3-17-12-12 17-3z" fill="#f7c85a"/>
+    <path d="m42 9 1 24-25-6 17-3zm1 24 11 6 2 17-14-8zm0 0 23-6-12 12z" fill="#e6a439"/>
+    <path d="m42 9 1 24 7-9zm1 24-16 23 3-17z" fill="#ffebb0"/>
+  </g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Nuclear Power</title>
+  <path fill="#21313a" opacity=".18" d="m7 89 56-32 58 33v7l-56 32L7 96z"/>
+  <path fill="#546771" d="m7 85 56-32 58 32v7l-56 32L7 92z"/>
+  <path fill="#81949a" d="m7 85 58 33v6L7 92z"/>
+  <path fill="#bac9c7" d="m7 85 56-32 58 32-56 33z"/>
+  <path fill="#64838a" d="m16 85 47-27 49 27-47 27z"/>
+  <path fill="#559099" d="m16 85 20-12 25 14-20 12z"/>
+  <path fill="#8ac0ba" d="m24 85 12-7 16 9-11 7z"/>
+  <path fill="#849ca5" d="M68 74c10-15 12-29 7-47h24c-4 18-3 32 7 47 0 12-38 12-38 0z"/>
+  <path fill="#c9dad9" d="M68 74c10-15 12-29 7-47h9c2 22-1 35-6 55-6-1-10-4-10-8z"/>
+  <ellipse cx="87" cy="27" rx="13" ry="6" fill="#e2eae5"/>
+  <ellipse cx="87" cy="27" rx="9" ry="3.2" fill="#46616d"/>
+  <path fill="#7f9ba6" d="m35 65 23-14 23 14v23l-23 14-23-14z"/>
+  <path fill="#b1c9ca" d="m35 65 23 13v24L35 88z"/>
+  <path fill="#dae7e2" d="m35 65 23-14 23 14-23 13z"/>
+  <path fill="#5a7a87" d="M39 64v-7a19 19 0 0 1 38 0v7c0 12-38 12-38 0z"/>
+  <path fill="#b6d2d3" d="M39 64v-7a19 19 0 0 1 22-19c-10 5-13 16-13 32-6-1-9-3-9-6z"/>
+  <path fill="none" stroke="#e9f2e8" stroke-width="2" d="M40 60c6 8 30 8 36 0"/>
+  <path fill="#385864" d="m62 87 11-7v12l-11 7z"/>
+  <path fill="#7edbc8" d="m42 78 11 6v4l-11-6z"/>
+  <path fill="none" stroke="#e4f0e2" stroke-width="1.5" d="m81 92 19-11m-16 13 19-11"/>
+</svg>

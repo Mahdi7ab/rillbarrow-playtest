@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 84 84">
+  <defs><clipPath id="medallion"><circle cx="42" cy="42" r="42"/></clipPath></defs>
+  <g clip-path="url(#medallion)">
+    <path fill="#a8d7b6" d="M0 0h84v84H0z"/>
+    <path fill="#cddd85" d="M0 57 24 47l17 11 22-12 21 9v29H0Z"/>
+    <path fill="#93ae60" d="M0 61l24-6 28 14 32-6v21H0Z"/>
+    <path fill="#296059" d="M16 84l4-16 15-9h16l14 9 4 16Z"/>
+    <path fill="#f2c583" d="M35 55h15v11l-8 7-7-7Z"/>
+    <path fill="#b07138" d="M24 37q-1-18 17-17 19-1 19 18l-3 15-10 11H35L24 52Z"/>
+    <path fill="#e3a358" d="M29 36h26v14l-6 10-8 3-10-7-4-10Z"/>
+    <path fill="#f3bb76" d="M31 36h23v12l-6 9-7 1-9-6-3-7Z"/>
+    <path fill="#e19b52" d="M29 43q-8-4-6 4 1 5 7 5m23-9q8-4 6 4-1 5-6 5"/>
+    <path fill="#315149" d="M19 35 24 19l8-6 20 1 8 10 1 9-17 5Z"/>
+    <path fill="#478771" d="m24 19 8-6 20 1 8 10-9 5-28 1Z"/>
+    <path fill="#efbb5a" d="m23 29 28-2 10-4v7l-10 4-30 2Z"/>
+    <path fill="#315149" d="M18 34l35-2 13 3-6 5-37 1-9-3Z"/>
+    <path fill="#3b3e31" d="M33 44h3v3h-3zm15 0h3v3h-3z"/>
+    <path d="M38 52q4 3 8 0" fill="none" stroke="#874631" stroke-width="2" stroke-linecap="round"/>
+    <path fill="#c95236" d="m32 63 10 6 12-6-3 9-9 5-6-6-4 4z"/>
+  </g>
+</svg>

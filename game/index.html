@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<meta charset="utf-8">
+<meta name="rillbarrow-release" content="1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rillbarrow</title>
+<meta name="description" content="Grow a farm, supply workshops, and ship goods in Rillbarrow.">
+<link rel="icon" href="../brand/mark.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  #plot-menu-recipes[data-recipe-kind=candyshop] #plot-menu-recipe-hint { max-width:42ch; }
+  #plot-menu-recipes[data-recipe-kind=candyshop] button[aria-pressed=true]:disabled,
+  #candy-recipes button[aria-pressed=true]:disabled { border-color:var(--navy); }
+</style>
+<section id="farm-loading" aria-labelledby="loading-title">
+  <img class="loading-art" src="assets/loading-harvest.svg" alt="" width="1920" height="1320" fetchpriority="high">
+  <header class="loading-brand">
+    <img src="../brand/mark.png" alt="" width="48" height="48">
+    <h1 id="loading-title">Rillbarrow</h1>
+  </header>
+  <div class="loading-progress">
+    <div class="loading-status"><p id="loading-phase" role="status" data-i18n>Preparing the farm…</p><span id="loading-percent" aria-hidden="true">20%</span></div>
+    <progress id="loading-meter" max="100" value="20" aria-labelledby="loading-phase"></progress>
+    <p id="loading-error" role="alert" hidden data-i18n>The farm could not start. Reload the page to try again.</p>
+    <noscript><p>Enable JavaScript and reload the page to play.</p></noscript>
+  </div>
+  <footer class="loading-credit"><span>AnariStudio</span><span>0.3.3</span></footer>
+</section>
+<main inert>
+  <section class="land" aria-labelledby="map-title">
+    <header class="hud">
+      <div class="hud-left">
+        <details class="profile" id="farm-profile">
+          <summary class="profile-summary" aria-label="Farm profile and settings" data-i18n-aria-label="" aria-describedby="profile-location profile-town-level profile-cash">
+            <span class="profile-portrait">
+              <img src="assets/farm-avatar.svg" width="84" height="84" alt="">
+              <span class="profile-gear"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.3 2 3.5-1.8 1.8v2.4l1.8 1.8-2 3.5-2.3-1.3-2 .9L14 21h-4l-.6-2.3-2-.9L5 19l-2-3.5 1.8-1.8v-2.4L3 8.6l2-3.5 2.4 1.3 2-.9Z"/><circle cx="12" cy="12" r="2.6"/></svg></span>
+            </span>
+            <span class="profile-copy">
+              <strong id="profile-name" dir="auto" hidden>Rillbarrow</strong>
+              <span class="profile-location"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 18s5-5.3 5-10a5 5 0 1 0-10 0c0 4.7 5 10 5 10Z"/><circle cx="10" cy="8" r="1.7"/></svg><span id="profile-location" data-i18n>Brookfield Flats</span></span>
+              <span id="profile-town-level" hidden></span>
+              <span id="profile-cash"><span class="coin" aria-hidden="true">$</span><span class="sr-only"><span data-i18n>Cash:</span> </span><b id="cash">22,000</b><span id="cash-warning" role="status"></span></span>
+            </span>
+          </summary>
+          <div class="profile-panel">
+            <form id="profile-form">
+              <h2 data-i18n>Farm profile</h2>
+              <p id="cash-warning-help" hidden></p>
+              <label for="profile-input" data-i18n>Display name</label>
+              <div class="profile-edit"><input id="profile-input" name="displayName" maxlength="32" required autocomplete="off" dir="auto"><button type="submit" data-i18n>Save name</button></div>
+              <p id="profile-feedback" role="status"></p>
+              <div class="profile-shortcuts" hidden>
+                <button type="button" id="sound" aria-pressed="false" hidden data-i18n>Sound effects</button>
+                <button type="button" id="open-new-game" aria-haspopup="dialog" data-i18n>New game</button>
+                <button type="button" id="open-farm-help" aria-haspopup="dialog" data-i18n>Help</button>
+                <button type="button" id="open-harvest-preview" aria-haspopup="dialog" hidden data-i18n>Preview Harvest Style Pack</button>
+              </div>
+            </form>
+            <section class="profile-saves" id="profile-saves" aria-labelledby="profile-saves-title" hidden>
+              <h3 id="profile-saves-title" data-i18n>Game saves</h3>
+              <p id="save-slot" data-i18n>No manual save yet.</p>
+              <div class="save-actions">
+                <button type="button" id="save-game" data-i18n>Save game</button>
+                <button type="button" id="load-game" aria-haspopup="dialog" disabled data-i18n>Load game</button>
+                <button type="button" id="export-game" data-i18n>Export file</button>
+                <button type="button" id="import-game" data-i18n>Import file</button>
+                <input type="file" id="import-file" accept=".json,application/json" aria-label="Choose a save file" data-i18n-aria-label="" hidden>
+              </div>
+              <p id="save-feedback" role="status" data-i18n>Autosave runs separately. Export a file to keep a backup.</p>
+            </section>
+            <p id="preview-save-note" hidden data-i18n>Previews reset on reload and do not save progress.</p>
+          </div>
+        </details>
+        <section class="inventory" aria-labelledby="inventory-title">
+          <div class="inventory-heading">
+            <h2 id="inventory-title" data-i18n>Inventory</h2>
+            <button type="button" id="inventory-filter" aria-pressed="false" aria-controls="inventory-scroll" aria-label="Show all goods" data-i18n-aria-label="" title="Show all goods" data-i18n-title=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+          </div>
+          <p id="inventory-fuel" class="fuel-warning" role="status"></p>
+          <div id="inventory-scroll" role="group" aria-label="Inventory quantities" data-i18n-aria-label="" tabindex="0">
+            <ul id="inventory-items"></ul>
+            <p id="inventory-empty" hidden data-i18n>No goods in stock.</p>
+          </div>
+        </section>
+      </div>
+      <div class="hud-right">
+        <button id="open-score" class="score-hud" type="button" aria-label="Farm score" data-i18n-aria-label="" aria-describedby="score-event score-count" aria-haspopup="dialog">
+          <span class="score-readout">
+            <span class="score-pill" id="score-event"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#287b8f"/><path d="M10 5.7v4.5l2.8 1.8" fill="none" stroke="#fff9e6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n>No active event</span></span>
+            <span class="score-pill" id="score-count"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1.6l2.5 5.2 5.7.8-4.1 4.1.9 5.7-5-2.7-5 2.7.9-5.7L1.8 7.6l5.7-.8z" fill="#ce841e"/></svg><span class="sr-only"><span data-i18n>Stars:</span> </span><b id="stars">0</b></span>
+          </span>
+          <img class="score-medallion" src="assets/farm-score.svg" width="84" height="84" alt="">
+        </button>
+        <details id="first-build-guide" hidden>
+          <summary data-i18n>First Build guide</summary>
+          <div class="guide-body">
+            <p id="guide-progress"></p>
+            <h2 id="guide-title" role="status"></h2>
+            <p id="guide-copy"></p>
+            <p id="guide-tip" hidden></p>
+          </div>
+          <button type="button" id="guide-action" hidden></button>
+        </details>
+        <section id="craft-stats" aria-labelledby="craft-stats-title" aria-describedby="craft-stats-help" hidden>
+          <div class="craft-stats-head">
+            <h2 id="craft-stats-title" data-i18n>Steel crafting</h2>
+            <button type="button" id="close-craft-stats" aria-label="Hide steel crafting stats" data-i18n-aria-label=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+          </div>
+          <p id="craft-stats-help" class="sr-only" data-i18n>Steel and Blue Steel delivered to the Warehouse. Min and Hr count the last minute and hour of farm time.</p>
+          <dl>
+            <div><dt data-i18n>Craft Count</dt><dd id="craft-count">0</dd></div>
+            <div><dt data-i18n>Min</dt><dd id="craft-minute">0</dd></div>
+            <div><dt data-i18n>Hr</dt><dd id="craft-hour">0</dd></div>
+          </dl>
+        </section>
+      </div>
+    </header>
+    <h1 id="map-title" class="sr-only" data-i18n>Brookfield Flats</h1>
+    <div class="maphead" aria-hidden="true" data-i18n>Drag to pan · Shift-drag to rotate</div>
+    <div class="map-scroll"><canvas tabindex="0" aria-label="Farm map. Use the arrow keys to select a plot and Enter to focus its action menu. Drag to pan, pinch or use the mouse wheel to zoom, and Shift-drag to rotate." data-i18n-aria-label=""></canvas>
+      <span id="building-status-pin" aria-hidden="true" hidden></span>
+      <section id="building-status" aria-labelledby="building-product" hidden>
+        <div class="building-status-head"><strong id="building-product"></strong><span id="building-idle" aria-hidden="true" hidden>Z</span><span id="building-capacity" hidden></span></div>
+        <div id="building-stock" hidden>
+          <p class="building-note" data-i18n>Town-wide stock</p>
+          <ul class="stock-list" id="building-stock-items" aria-label="Town-wide stock" data-i18n-aria-label="" tabindex="0"></ul>
+          <p id="building-stock-empty" hidden data-i18n>Nothing stored</p>
+          <p id="building-stock-fuel" hidden></p>
+        </div>
+        <dl id="building-materials" aria-label="Batch materials" data-i18n-aria-label=""></dl>
+        <p id="building-phase"></p>
+        <p id="building-wind" class="building-note" hidden></p>
+        <progress id="building-progress" aria-label="Batch progress" data-i18n-aria-label="" hidden></progress>
+      </section>
+      <section id="plot-menu" aria-labelledby="plot-menu-name" hidden>
+        <div class="plot-menu-row">
+          <button id="plot-menu-identity" type="button" aria-label="Plot details" data-i18n-aria-label="" aria-controls="plot-inspector" aria-expanded="false">
+            <img id="plot-menu-portrait" width="96" height="96" alt="" hidden>
+            <svg id="plot-menu-land" aria-hidden="true" viewBox="0 0 48 48"><path d="m4 26 20-12 20 12-20 12z" fill="#8ba64b"/><path d="m10 24 14-9 14 9-14 8z" fill="#cee47d"/><path d="M24 24V10m0 8q-8 0-8-6 7 0 8 6m0 2q8 0 9-7-8 1-9 7" fill="none" stroke="#356847" stroke-width="2.5" stroke-linecap="round"/></svg>
+            <span id="plot-menu-name" class="sr-only"></span>
+          </button>
+          <button class="plot-action" id="plot-menu-action" type="button" hidden>
+            <svg aria-hidden="true" viewBox="0 0 48 48"><g id="plot-icon-shop"><path d="M10 19h28v21H10z" fill="#d7ac64"/><path d="M21 27h9v13h-9z" fill="#765239"/><path d="m8 20 4-10h24l4 10z" fill="#518963"/><path d="M8 20h32v4H8z" fill="#32634f"/><path d="M12 12h24" stroke="#f7e6ac" stroke-width="2"/></g><g id="plot-icon-upgrade" hidden><path d="M8 38 18 11h12l10 27z" fill="#575f60"/><path d="M24 13v13m0 5v4" fill="none" stroke="#ffe2a1" stroke-width="2"/><path d="m31 18 6-7 6 7h-4v8h-4v-8z" fill="#549b69"/></g><g id="plot-icon-trade" hidden><path d="M5 12h24v22H5z" fill="#bd8a52"/><path d="M29 19h8l6 8v7H29z" fill="#559269"/><path d="M32 22h4l4 5h-8z" fill="#cfe8d5"/><circle cx="13" cy="35" r="5" fill="#404d49"/><circle cx="35" cy="35" r="5" fill="#404d49"/></g><g id="plot-icon-harvest" hidden><path d="M13 40 33 12" stroke="#855836" stroke-width="6" stroke-linecap="round"/><path d="m24 13 7-7 12 10-4 9-7-2 2-5z" fill="#52818a"/><path d="m32 8 10 8-2 5" fill="none" stroke="#9cc4c5" stroke-width="2" stroke-linecap="round"/></g></svg>
+            <span id="plot-menu-action-label"></span>
+          </button>
+          <button class="plot-action" id="plot-menu-craft" type="button" aria-controls="plot-menu-recipes" aria-expanded="false" hidden>
+            <svg aria-hidden="true" viewBox="0 0 48 48"><path d="M22 8h4l2 5 5 2 5-2 3 4-3 5v5l3 5-3 4-5-2-5 2-2 5h-4l-2-5-5-2-5 2-3-4 3-5v-5l-3-5 3-4 5 2 5-2z" fill="#447a70"/><circle cx="24" cy="24.5" r="8" fill="#f1cf80"/><path d="m21 25 2 2 5-5" fill="none" stroke="#34534e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n>Craft</span>
+          </button>
+          <button class="plot-action" id="plot-menu-flush" type="button" aria-haspopup="dialog" hidden>
+            <svg aria-hidden="true" viewBox="0 0 48 48"><path d="m9 20 7 19h16l7-19z" fill="#57848b"/><path d="m11 20 6 16h13l6-16z" fill="#90bdbe"/><ellipse cx="24" cy="20" rx="15" ry="5" fill="#3d626b"/><path d="M24 7v14m-5-5 5 5 5-5" fill="none" stroke="#e9bb54" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n>Flush</span>
+          </button>
+          <button class="plot-action" id="plot-menu-rotate" type="button" aria-label="Rotate building" data-i18n-aria-label="" hidden>
+            <svg aria-hidden="true" viewBox="0 0 48 48"><path d="m14 23 10-9 11 9v10l-11 5-10-6z" fill="#5992a2"/><path d="m14 23 10-9 11 9-10 5z" fill="#8fc5d3"/><path d="m25 28 10-5v10l-10 5z" fill="#38647c"/><path d="M36 13a17 17 0 1 0 2 21" fill="none" stroke="#3a8a62" stroke-width="4" stroke-linecap="round"/><path d="m33 16 7 1-1-8z" fill="#3a8a62"/></svg>
+            <span data-i18n>Rotate</span>
+          </button>
+          <button class="plot-action" id="plot-menu-remove" type="button" aria-haspopup="dialog" hidden>
+            <svg aria-hidden="true" viewBox="0 0 48 48"><circle cx="23" cy="30" r="13" fill="#6b466f"/><path d="M34 25a13 13 0 0 1-17 16 13 13 0 0 0 17-16Z" fill="#432f58"/><ellipse cx="18" cy="25" rx="4.7" ry="3" transform="rotate(-35 18 25)" fill="#a27ca3"/><path d="m20 19 2-5 7 2-1 5z" fill="#80718a"/><path d="M25 14q1-6 7-6" fill="none" stroke="#8a644c" stroke-width="2.4" stroke-linecap="round"/><path d="m35 3 1 4 4 1-4 1-1 4-1-4-4-1 4-1zM42 13l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="#db9c32"/></svg>
+            <span data-i18n>Remove</span><span class="plot-quote" id="plot-menu-quote"><span class="coin" aria-hidden="true">$</span><b id="plot-menu-refund"></b></span>
+          </button>
+          <button class="plot-action" id="plot-construction-finish" type="button" hidden>
+            <svg aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="#377853"/><path d="m15 24 6 6 12-13" fill="none" stroke="#fff8df" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n>Finish</span>
+          </button>
+          <button class="plot-action" id="plot-construction-cancel" type="button" aria-haspopup="dialog" hidden>
+            <svg aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="#8a5146"/><path d="m18 18 12 12m0-12L18 30" stroke="#fff8df" stroke-width="4" stroke-linecap="round"/></svg>
+            <span data-i18n>Cancel site</span>
+          </button>
+          <button id="plot-menu-close" type="button" aria-label="Close plot menu" data-i18n-aria-label=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+        </div>
+        <div id="plot-menu-recipes" role="group" aria-label="Production recipe" data-i18n-aria-label="" aria-describedby="plot-menu-recipe-hint" hidden>
+          <div id="plot-menu-recipe-options"></div>
+          <div id="plot-menu-make-row" hidden>
+            <div id="plot-menu-recipe-preview">
+              <p id="plot-menu-recipe-duration"></p>
+              <p id="plot-menu-recipe-inputs"></p>
+            </div>
+            <button type="button" id="plot-menu-make" aria-describedby="plot-menu-recipe-duration plot-menu-recipe-inputs plot-menu-recipe-hint" data-i18n>Make</button>
+          </div>
+          <p id="plot-menu-recipe-hint" hidden></p>
+          <span id="plot-menu-craft-announcement" class="sr-only" role="status"></span>
+        </div>
+      </section>
+    </div>
+    <div id="dev-controls" hidden><button id="pause" data-i18n>Pause</button><button id="speed" aria-label="Cycle game speed" data-i18n-aria-label="">1×</button></div>
+  </section>
+  <aside class="plot-details" id="plot-inspector" tabindex="-1" aria-labelledby="plot-inspector-title" hidden>
+    <div class="inspector-head"><h2 id="plot-inspector-title" data-i18n>Selected Plot</h2><button id="close-inspector" type="button" aria-label="Close plot details" data-i18n-aria-label=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+    <div id="selected"><img id="portrait" alt="" hidden><div><b id="selname"></b><small id="eng"></small></div></div>
+    <p id="status"></p>
+    <p id="cakery-materials" hidden><small id="cakery-material-copy"></small></p>
+    <div id="inspector-storage" hidden>
+      <h3 id="inspector-stock-label" data-i18n>Town-wide stock</h3>
+      <ul class="stock-list" id="inspector-stock-items" aria-labelledby="inspector-stock-label"></ul>
+      <p id="inspector-stock-empty" hidden data-i18n>Nothing stored</p>
+    </div>
+    <p id="industrial-stock" hidden></p>
+    <p id="steel-courier" hidden></p>
+    <fieldset id="windmill-recipes" hidden><legend data-i18n>Wind Mill recipe</legend></fieldset>
+    <fieldset id="mill-recipes" hidden><legend data-i18n>Mill recipe</legend></fieldset>
+    <fieldset id="winery-recipes" hidden><legend data-i18n>Winery recipe</legend></fieldset>
+    <fieldset id="bakery-recipes" hidden><legend data-i18n>Bakery recipe</legend></fieldset>
+    <fieldset id="cakery-recipes" aria-describedby="cakery-recipe-hint" hidden><legend data-i18n>Cakery recipe</legend><p id="cakery-recipe-hint" hidden><small id="cakery-lock-copy"></small></p></fieldset>
+    <fieldset id="chocolate-recipes" aria-describedby="chocolate-recipe-hint" hidden><legend data-i18n>Chocolate Shop recipe</legend><p id="chocolate-recipe-hint" hidden><small id="chocolate-lock-copy"></small></p></fieldset>
+    <fieldset id="candy-recipes" tabindex="-1" aria-describedby="candy-recipe-hint" hidden><legend data-i18n>Candy Shop recipe</legend><p><small id="candy-recipe-hint"></small></p></fieldset>
+    <fieldset id="fabric-recipes" hidden><legend data-i18n>Fabric Plant recipe</legend></fieldset>
+    <fieldset id="mine-recipes" aria-describedby="mine-recipe-hint" hidden><legend id="mine-recipe-legend" data-i18n>Mine recipe</legend><p id="mine-recipe-hint" hidden><small id="mine-lock-copy"></small></p></fieldset>
+    <fieldset id="steel-recipes" hidden><legend data-i18n>Steel Mill recipe</legend></fieldset>
+    <fieldset id="refinery-recipes" hidden><legend data-i18n>Refinery mode</legend></fieldset>
+  </aside>
+  <p id="notice" role="status"></p>
+  <nav class="dock" aria-label="Farm menus" data-i18n-aria-label="">
+    <button id="rotate" class="dock-icon" type="button" aria-label="Rotate camera" title="Rotate camera" data-i18n-aria-label="" data-i18n-title=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 5v5h5"/></svg></button>
+    <button id="home" class="dock-icon" type="button" aria-label="Reset camera" title="Reset camera" data-i18n-aria-label="" data-i18n-title=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 11 9-7 9 7M6 10v10h12V10m-8 10v-6h4v6"/></svg></button>
+    <button id="zoom" class="dock-icon" type="button" aria-label="Zoom in" title="Zoom in" data-i18n-aria-label="" data-i18n-title="" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5m-12-9.5h5"/><path class="zoom-plus" d="M10.5 8v5"/></svg></button>
+    <div class="dock-status"><span class="dock-clock"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg><span class="sr-only" data-i18n>Farm time</span> <small id="clock"></small></span><span id="dock-trip" hidden></span></div>
+    <button id="open-shop" class="dock-icon" type="button" aria-label="Shop" title="Shop" data-i18n-aria-label="" data-i18n-title="" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 9l2-5h14l2 5v2H3zm6 11v-6h6v6"/></svg></button>
+    <button id="open-trade" class="dock-icon" type="button" aria-label="Trade Depot" title="Trade Depot" data-i18n-aria-label="" data-i18n-title="" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h12v13H3zm12 5h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+  </nav>
+</main>
+<dialog id="shop" class="catalog" aria-labelledby="shop-title">
+  <div class="panel-head"><div><h2 id="shop-title" data-i18n>Store</h2><p id="shop-plot"></p></div><form method="dialog"><button aria-label="Close Store" data-i18n-aria-label="" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
+  <div class="store-balance"><span class="coin" aria-hidden="true">$</span><strong id="shop-balance"></strong></div>
+  <p id="shop-progression" role="status" hidden>
+    <strong id="shop-town-level"></strong> <span id="shop-town-objective"></span>
+  </p>
+  <nav id="shop-categories" aria-label="Shop categories" data-i18n-aria-label=""></nav>
+  <div class="panel-body"><div id="tools"></div></div>
+</dialog>
+<dialog id="farm-help" class="catalog" aria-labelledby="farm-help-title">
+  <div class="panel-head"><div><h2 id="farm-help-title" data-i18n>Farm guide</h2><p data-i18n>Building requirements and production recipes</p></div><form method="dialog"><button aria-label="Close farm guide" data-i18n-aria-label=""><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
+  <div class="farm-help-controls">
+    <label for="farm-help-search" data-i18n>Find a building or product</label>
+    <input id="farm-help-search" type="search" placeholder="Try Gasoline or Fabric Plant" data-i18n-placeholder="" autocomplete="off" autofocus>
+    <label for="farm-help-topic" data-i18n>Guide entry</label>
+    <select id="farm-help-topic"></select>
+    <button type="button" id="farm-help-back" hidden data-i18n>Back to previous entry</button>
+  </div>
+  <div id="farm-help-body" class="panel-body" tabindex="0" role="region" aria-label="Guide instructions" data-i18n-aria-label="">
+    <p id="farm-help-empty" role="status" hidden data-i18n>No matching entries. Try a building name or a product like Flour.</p>
+    <article id="farm-help-entry" aria-labelledby="farm-help-entry-title" hidden></article>
+  </div>
+</dialog>
+<dialog id="trade" class="catalog" aria-labelledby="trade-title">
+  <div class="panel-head"><h2 id="trade-title" tabindex="-1" data-i18n>Trade Depot</h2><form method="dialog"><button aria-label="Close Trade Depot" data-i18n-aria-label="" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
+  <dl class="trade-resources"><div><dt data-i18n>Cash</dt><dd id="trade-cash"></dd></div><div><dt data-i18n>Gasoline</dt><dd id="trade-gas"></dd></div></dl>
+  <div id="trade-body" class="panel-body">
+    <p id="trade-notice" role="status"></p>
+    <p id="trade-depot-warning" class="fuel-warning" role="status"></p>
+    <p id="trade-fuel" class="fuel-warning" role="status"></p>
+    <div id="trade-fuel-offer" hidden>
+      <button type="button" id="trade-fuel-ad" aria-describedby="trade-fuel-offer-copy" data-i18n>Watch ad for 1 Gasoline</button>
+      <p id="trade-fuel-offer-copy" data-i18n>Optional, once per farm. Enough for Brookfield Market.</p>
+    </div>
+    <section id="trade-trip" tabindex="-1" aria-labelledby="trade-trip-title" hidden>
+      <h3 id="trade-trip-title" data-i18n>Truck in transit</h3>
+      <p id="trade-trip-copy"></p>
+      <p id="trade-trip-payout"></p>
+      <progress id="trade-progress" aria-label="Round trip progress" data-i18n-aria-label=""></progress>
+    </section>
+    <p id="trade-empty" role="status" hidden></p>
+    <div id="trade-board" hidden>
+      <section class="trade-cargo" aria-labelledby="trade-cargo-name">
+        <p class="trade-eyebrow" data-i18n>Selected cargo</p>
+        <div id="trade-cargo-icon" class="trade-cargo-icon"></div>
+        <h3 id="trade-cargo-name"></h3>
+        <p id="trade-load-copy"></p>
+        <progress id="trade-load" aria-label="Cargo for one shipment" data-i18n-aria-label=""></progress>
+      </section>
+      <section class="trade-destinations" aria-labelledby="trade-route-title">
+        <div class="trade-section-head"><h3 id="trade-route-title" data-i18n>Destinations</h3><span data-i18n>Paid on return</span></div>
+        <div id="trade-routes"></div>
+      </section>
+    </div>
+  </div>
+  <section class="trade-shelf" aria-labelledby="trade-stock-title">
+    <div class="trade-shelf-head">
+      <h3 id="trade-stock-title" data-i18n>Town stock</h3>
+      <div class="trade-filters">
+        <input id="trade-search" type="search" aria-label="Find goods" data-i18n-aria-label="" placeholder="Find goods" data-i18n-placeholder="" autocomplete="off" aria-controls="stocks">
+        <label class="trade-full-lots"><input type="checkbox" id="trade-full-lots" aria-controls="stocks"> <span data-i18n>Full lots only</span></label>
+      </div>
+    </div>
+    <div id="stocks" role="group" aria-labelledby="trade-stock-title"></div>
+  </section>
+</dialog>
+<dialog id="score-dialog" class="catalog" aria-labelledby="score-title">
+  <div class="panel-head"><h2 id="score-title" data-i18n>Farm Score</h2><form method="dialog"><button type="submit" aria-label="Close Farm Score" data-i18n-aria-label="" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
+  <div class="panel-body">
+    <div class="score-summary"><img src="assets/farm-score.svg" width="84" height="84" alt=""><div><strong id="score-mode" data-i18n>Solo farm</strong><p id="score-mode-copy" data-i18n>No active event. This farm has no countdown or online ranking.</p></div></div>
+    <dl class="score-stats"><div><dt data-i18n>Stars earned</dt><dd id="score-stars">0</dd></div><div><dt data-i18n>Shipments sold</dt><dd id="score-shipments">0</dd></div></dl>
+    <p class="score-note" id="score-note" data-i18n>Sell goods at the Trade Depot to earn stars and cash. Your score stays with this farm.</p>
+    <label class="score-craft-toggle"><input type="checkbox" id="show-craft-stats" autocomplete="off" aria-controls="craft-stats" aria-describedby="score-craft-help"> <span data-i18n>Show steel crafting stats</span></label>
+    <p class="score-note" id="score-craft-help" data-i18n>Counts Steel and Blue Steel delivered town-wide, with totals for the last minute and hour of farm time.</p>
+    <nav class="scene-links" aria-label="Farm scenes" data-i18n-aria-label="">
+      <a class="scene-link" id="tutorial-link" href="?scene=first-build" data-i18n>Open First Build tutorial</a>
+    </nav>
+  </div>
+</dialog>
+<dialog id="harvest-preview" class="catalog" aria-labelledby="harvest-preview-title" aria-describedby="harvest-preview-copy">
+  <div class="panel-head">
+    <h2 id="harvest-preview-title" data-i18n>Harvest Style Pack</h2>
+    <form method="dialog"><button type="submit" id="close-harvest-preview" autofocus data-i18n>Close</button></form>
+  </div>
+  <div class="panel-body">
+    <p id="harvest-preview-copy"><strong data-i18n>Developer concept preview.</strong> <span data-i18n>Not available to buy. Nothing is applied to your farm or recorded by this preview.</span></p>
+    <img id="harvest-preview-art" width="600" height="216" alt="Concept illustration of the farm sign, decorative fence, and roof color" data-i18n-alt="" hidden>
+    <p id="harvest-preview-art-unavailable" role="status" hidden data-i18n>The concept illustration could not be loaded.</p>
+    <p class="harvest-preview-details" data-i18n>Farm sign, decorative fence, and roof color. These are appearance-only concepts with no gameplay effects.</p>
+  </div>
+</dialog>
+<dialog id="remove-dialog" class="catalog" aria-labelledby="remove-title" aria-describedby="remove-copy">
+  <div class="panel-head"><h2 id="remove-title" data-i18n>Remove from this plot?</h2></div>
+  <div class="panel-body">
+    <p id="remove-copy"></p>
+    <form method="dialog" class="remove-actions"><button id="cancel-remove" value="cancel" autofocus data-i18n>Cancel</button><button id="confirm-remove" type="button" data-i18n>Remove</button></form>
+  </div>
+</dialog>
+<dialog id="flush-dialog" class="catalog" aria-labelledby="flush-title" aria-describedby="flush-copy">
+  <div class="panel-head"><h2 id="flush-title" data-i18n>Flush shared stock?</h2></div>
+  <div class="panel-body">
+    <p id="flush-copy"></p>
+    <ul id="flush-items" aria-label="Goods to discard" data-i18n-aria-label=""></ul>
+    <p id="flush-feedback" role="status"></p>
+    <form method="dialog" class="remove-actions"><button value="cancel" autofocus data-i18n>Cancel</button><button id="confirm-flush" type="button" data-i18n>Flush stock</button></form>
+  </div>
+</dialog>
+<dialog id="construction-dialog" class="catalog" aria-labelledby="construction-title" aria-describedby="construction-copy">
+  <div class="panel-head"><h2 id="construction-title" data-i18n>Cancel Wind Mill construction?</h2></div>
+  <div class="panel-body">
+    <p id="construction-copy"></p>
+    <form method="dialog" class="remove-actions"><button value="keep" autofocus data-i18n>Keep site</button><button id="confirm-construction-cancel" type="button" data-i18n>Cancel construction</button></form>
+  </div>
+</dialog>
+<dialog id="load-dialog" class="catalog" aria-labelledby="load-title" aria-describedby="load-copy">
+  <div class="panel-head"><h2 id="load-title" data-i18n>Replace the current farm?</h2></div>
+  <div class="panel-body">
+    <p id="load-copy"></p>
+    <form method="dialog" class="remove-actions"><button value="cancel" autofocus data-i18n>Cancel</button><button type="button" id="confirm-load" data-i18n>Load game</button></form>
+  </div>
+</dialog>
+<dialog id="new-game" class="catalog" aria-labelledby="new-game-title" aria-describedby="new-game-intro">
+  <div class="panel-head">
+    <div><h2 id="new-game-title" data-i18n>New game</h2><p id="new-game-intro" data-i18n>Choose a starting farm. Each has its own save.</p></div>
+    <form method="dialog"><button type="submit" aria-label="Close New game" data-i18n-aria-label="" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+  </div>
+  <div class="panel-body">
+    <fieldset id="new-game-starts"><legend class="sr-only" data-i18n>Starting farm</legend></fieldset>
+  </div>
+  <footer class="new-game-footer">
+    <p id="new-game-status" role="status"></p>
+    <div class="new-game-actions">
+      <button type="button" id="continue-start" hidden data-i18n>Continue saved farm</button>
+      <button type="button" id="create-start" aria-describedby="new-game-status" data-i18n>Start new farm</button>
+    </div>
+  </footer>
+</dialog>
+<dialog id="restart-game" class="catalog" aria-labelledby="restart-title" aria-describedby="restart-copy">
+  <div class="panel-head"><h2 id="restart-title" data-i18n>Replace this autosave?</h2></div>
+  <div class="panel-body">
+    <p id="restart-copy"></p>
+    <form method="dialog" class="remove-actions"><button value="cancel" autofocus data-i18n>Cancel</button><button type="button" id="confirm-restart" data-i18n>Replace autosave</button></form>
+  </div>
+</dialog>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const screen = document.getElementById('farm-loading');
+    if (!screen.hidden && !screen.hasAttribute('data-started')) {
+      document.getElementById('loading-error').hidden = false;
+      document.getElementById('loading-meter').hidden = true;
+      document.querySelector('.loading-status').hidden = true;
+    }
+  });
+</script>
+<script src="../data/classic.js"></script>
+<script src="sim.js"></script>
+<script src="first-build.js"></script>
+<script src="starts.js"></script>
+<script src="saves.js"></script>
+<script src="camera.js"></script>
+<script src="mesh-data.js"></script>
+<script src="industry-mesh.js"></script>
+<script src="worker-mesh.js"></script>
+<script src="mesh.js"></script>
+<script src="shop.js"></script>
+<script src="inventory.js"></script>
+<script src="farmer-motion.js"></script>
+<script src="farmer-model.js"></script>
+<script src="platform.js"></script>
+<script src="i18n.js"></script>
+<script src="harvest-preview.js"></script>
+<script src="audio.js"></script>
+<script src="play.js"></script>
+<script src="profile.js"></script>
+<script src="help.js"></script>
+<script src="new-game.js"></script>
+</html>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Clay Field</title>
+  <defs>
+    <linearGradient id="clay" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#d68b53"/><stop offset="1" stop-color="#aa5435"/>
+    </linearGradient>
+    <g id="slab">
+      <path fill="#783d2b" d="m-15-6 14 7 17-8v6L1 8l-16-8z"/>
+      <path fill="#9f5236" d="m-15-6 16 7v7l-16-8z"/>
+      <path fill="#db905a" d="m-15-6 13-8 9 2 9 5-15 8z"/>
+      <path fill="none" stroke="#f1ac6d" stroke-linecap="round" d="m-12-6 10-6 5 1"/>
+    </g>
+  </defs>
+  <path fill="#463729" opacity=".17" d="m8 81 53-30 59 30-53 34z"/>
+  <path fill="#687439" d="M6 74 64 42l58 32v7l-58 33L6 81z"/>
+  <path fill="#899347" d="M64 106 6 74v7l58 33z"/>
+  <path fill="#aeb65b" d="m6 74 58-32 58 32-58 32z"/>
+  <path fill="#85442e" d="m14 73 50-28 50 28v4l-50 28-50-28z"/>
+  <path fill="url(#clay)" d="m14 73 50-28 50 28-50 28z"/>
+  <path fill="none" stroke="#efaa6b" stroke-width="1.6" stroke-linecap="round" opacity=".65" d="m19 73 15-8m47-8 11 6m-65 16 9 5m36 10 13-7"/>
+  <use href="#slab" transform="translate(59 62) scale(1.43)"/>
+  <use href="#slab" transform="translate(85 70) scale(.8)"/>
+  <use href="#slab" transform="translate(42 77) scale(.75)"/>
+  <use href="#slab" transform="translate(62 88) scale(.48)"/>
+  <path fill="#8d482e" d="m77 84 4-2 4 2-4 3zm19-9 4-2 3 2-4 2zm-45 17 2-1 4 2-3 1z"/>
+</svg>
