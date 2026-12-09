@@ -1,6 +1,6 @@
 'use strict';
 
-// Presentation only. Catalog keys are the original English messages or stable game IDs.
+// UI copy; keys are English strings or game IDs.
 const FarmI18n=(()=>{
  const ru={
 "AnariStudio Orchard":"Сад AnariStudio",
@@ -49,17 +49,23 @@ const FarmI18n=(()=>{
 "Inventory quantities":"Количество товаров в запасах",
 "No goods in stock.":"Нет товаров в запасах.",
 "Farm score":"Счёт фермы",
-"No active event":"Нет активного события",
 "Stars:":"Звёзды:",
 "First Build guide":"Первые шаги",
+"Rowan, farm guide":"Роуэн, наставник",
+"Close guide":"Закрыть подсказку",
+"Back to farm":"На ферму",
 "Steel crafting":"Производство стали",
 "Hide steel crafting stats":"Скрыть статистику производства стали",
 "Steel and Blue Steel delivered to the Warehouse. Min and Hr count the last minute and hour of farm time.":"Сталь и синяя сталь, доставленные на склад. Мин и Ч — последняя минута и час игрового времени.",
 "Craft Count":"Всего",
 "Min":"Мин",
 "Hr":"Ч",
+"Drag · Pinch to zoom":"Перетаскивание · Масштаб двумя пальцами",
+"Fullscreen":"Полный экран",
+"Exit fullscreen":"Выйти из полноэкранного режима",
+"Could not switch fullscreen.":"Не удалось переключить режим экрана.",
 "Drag to pan · Shift-drag to rotate":"Перетаскивание — обзор · с Shift — поворот",
-"Farm map. Use the arrow keys to select a plot and Enter to focus its action menu. Drag to pan, pinch or use the mouse wheel to zoom, and Shift-drag to rotate.":"Карта фермы. Стрелки выбирают участок, Enter открывает его меню. Перетаскивайте карту для обзора, меняйте масштаб жестом или колёсиком. Для поворота удерживайте Shift при перетаскивании.",
+"Farm map. Arrow keys select a plot; Enter opens its actions. Camera controls are in the toolbar.":"Карта фермы. Стрелки выбирают участок, Enter открывает меню. Управление камерой — на панели.",
 "Town-wide stock":"Общие запасы",
 "Nothing stored":"Запасы пусты",
 "Batch materials":"Материалы для партии",
@@ -70,11 +76,10 @@ const FarmI18n=(()=>{
 "Rotate building":"Повернуть постройку",
 "Rotate":"Поворот",
 "Remove":"Снести",
-"Finish":"Завершить",
+"Open":"Открыть",
 "Cancel site":"Отменить стройку",
 "Close plot menu":"Закрыть меню участка",
 "Production recipe":"Рецепт производства",
-"Make":"Произвести",
 "Pause":"Пауза",
 "Resume":"Продолжить",
 "Cycle game speed":"Изменить скорость игры",
@@ -130,7 +135,6 @@ const FarmI18n=(()=>{
 "Farm Score":"Счёт фермы",
 "Close Farm Score":"Закрыть счёт фермы",
 "Solo farm":"Одиночная ферма",
-"No active event. This farm has no countdown or online ranking.":"Нет активного события. Таймера и сетевого рейтинга нет.",
 "Stars earned":"Заработано звёзд",
 "Shipments sold":"Продано партий",
 "Sell goods at the Trade Depot to earn stars and cash. Your score stays with this farm.":"Продавайте товары в торговом пункте, чтобы заработать деньги и звёзды. Счёт сохраняется для этой фермы.",
@@ -151,7 +155,7 @@ const FarmI18n=(()=>{
 "Flush shared stock?":"Очистить общие запасы?",
 "Goods to discard":"Товары на списание",
 "Flush stock":"Очистить запасы",
-"Cancel Wind Mill construction?":"Отменить строительство мельницы?",
+"Cancel construction?":"Отменить стройку?",
 "Keep site":"Оставить стройку",
 "Cancel construction":"Отменить стройку",
 "Replace the current farm?":"Заменить текущую ферму?",
@@ -227,7 +231,7 @@ const FarmI18n=(()=>{
 "All Town Levels unlocked.":"Все уровни городка открыты.",
 "Low cash":"Мало денег",
 "You have less than the ${min} needed for a Worker Cottage. Trade Depot sales pay when the truck returns.":"На дом фермера нужно ${min}. Оплата за отправку поступит по возвращении грузовика.",
-"Use the First Build guide to place a Wind Mill, make Flour and send your first shipment. Collapse it if you prefer to explore on your own.":"Подсказки помогут построить мельницу, сделать муку и отправить первую партию. Сверните их, если хотите играть самостоятельно.",
+"Use the First Build guide to place a Wind Mill, make Flour and send your first shipment. Close it if you prefer to explore on your own.":"Подсказки помогут построить мельницу, сделать муку и отправить первую партию. Закройте окно, если хотите играть самостоятельно.",
 "This tutorial has its own browser save. Your regular farm is not changed.":"Обучение сохраняется отдельно. Обычная ферма не изменится.",
 "This start has its own browser save. Open New game in the farm profile to switch starts.":"У этой фермы отдельное сохранение. Чтобы сменить ферму, откройте «Новая игра» в профиле.",
 "First Flour shipment settled. Keep shaping the town or start over to try another route.":"Первая партия муки продана. Развивайте городок или начните заново с другим маршрутом.",
@@ -244,17 +248,16 @@ const FarmI18n=(()=>{
 "Build a {storage} for {good}.":"Для товара «{good}» постройте «{storage}».",
 "Waiting for {count} {good} in {storage}.":"Ожидание сырья: {good}, {count} ед. Место: {storage}.",
 "No path between the Wind Mill and {storage} door.":"Нет пути между мельницей и входом в «{storage}».",
+"forestry":"лесного хозяйства",
 "forestry storage":"Лесное хранилище",
-"Select a Wind Mill.":"Выберите мельницу.",
-"This Wind Mill starts batches automatically.":"Эта мельница запускает помол автоматически.",
-"Finish or stop the guide’s Flour order before using another Wind Mill.":"Завершите или отмените учебный заказ на муку, прежде чем выбрать другую мельницу.",
-"Finish the current batch before starting another.":"Дождитесь окончания текущей партии.",
-"The Miller is already supplying this batch.":"Мельник уже приносит сырьё для этой партии.",
 "The Miller is supplying another Wind Mill.":"Мельник снабжает другую мельницу.",
-"Ready · Select Finish to open the Wind Mill.":"Готово · нажмите «Завершить», чтобы открыть мельницу.",
+"Ready · Select Open to activate.":"Готово · нажмите «Открыть».",
 "Building · {time}s remaining":"Строительство · осталось {time} с",
 "Builder delivering Wood":"Строитель несёт древесину",
-"Idle · Open Craft and select Make.":"Простой · откройте меню производства и нажмите «Произвести».",
+"Starts automatically":"Запускается автоматически",
+"Next batch: {good}":"Следующая партия: {good}",
+"Choose Flour in Craft. The mill switches after the current batch.":"Выберите муку в меню производства. Рецепт сменится после текущей партии.",
+"The mill makes Flour automatically. The Miller brings Wheat and Wood one at a time.":"Мельница сама производит муку. Мельник носит пшеницу и древесину по одной единице.",
 "Idle · Waiting to start a batch.":"Простой · ожидание начала производства.",
 "All materials delivered · Starting shortly":"Всё сырьё доставлено · скоро начнётся работа",
 "Miller carrying {good}":"Мельник несёт: {good}",
@@ -270,7 +273,6 @@ const FarmI18n=(()=>{
 "The selection has changed. Close this dialog and select the plot again.":"Участок изменился. Закройте окно и выберите участок заново.",
 "Stock changed. Review the updated quantities before confirming again.":"Запасы изменились. Проверьте новое количество перед подтверждением.",
 "Flushed available stock from {name}.":"Доступные запасы списаны: {name}.",
-"You get ${cash} back. Wood already delivered is not refunded; the Builder takes any Wood still in hand back to forestry storage.":"Возврат: ${cash}. Уже доставленная древесина не возвращается. Остаток в руках строителя вернётся в лесное хранилище.",
 "Construction canceled. Refunded ${cash}.":"Строительство отменено. Возврат: ${cash}.",
 "Rotated: {name}.":"Постройка повёрнута: {name}.",
 "Removed: {name}.":"Объект удалён: {name}.",
@@ -333,7 +335,7 @@ const FarmI18n=(()=>{
 "Grow wheat, mill flour and sell your first shipment.":"Вырастите пшеницу, смелите муку и продайте первую партию.",
 "Learn to build a Wind Mill, make Flour and send it to market.":"Постройте мельницу, сделайте муку и отправьте её на рынок.",
 "Start with a Feed Mill, Chicken Coop and a Rancher to deliver Eggs.":"Начните с кормовым цехом, курятником и животноводом, который доставляет яйца.",
-"Start with an empty tank and a working refinery chain. Make your own Gasoline.":"Топливный бак пуст, но НПЗ работает. Сделайте свой бензин.",
+"Start with an empty tank. Make Petroleum, then select Gasoline.":"Бак пуст. Произведите нефтепродукты, затем выберите бензин.",
 "Harvest wild and planted trees, store Wood in the Lumber Yard and mill Lumber for market.":"Рубите деревья, храните древесину на лесобазе и делайте пиломатериалы для продажи.",
 "Harvest Chardonnay grapes and oak, mill barrels and make wine for market.":"Собирайте виноград Шардоне, делайте дубовые бочки и производите вино на продажу.",
 "Harvest Cotton, spin it into Cotton Yarn at the Fabric Plant and ship it to market.":"Собирайте хлопок, превращайте его в пряжу и отправляйте на рынок.",
@@ -371,39 +373,44 @@ const FarmI18n=(()=>{
 "No autosave yet.":"Автосохранения пока нет.",
 "Could not save the new farm. No progress was changed.":"Не удалось сохранить новую ферму. Прогресс не изменился.",
 "Start {farm} from the beginning? This replaces only its autosave. Your manual save and other farms are kept.":"Начать заново: «{farm}»? Будет заменено только её автосохранение. Ручное сохранение и другие фермы останутся.",
-"The truck is back. Your first Flour load earned ${cash} and {stars} stars.":"Грузовик вернулся. За первую партию муки вы получили ${cash} и звёзды: {stars}.",
 "Your Flour is on the {route} run. The sale pays when the truck returns.":"Мука в пути. Пункт назначения: {route}. Оплата поступит по возвращении грузовика.",
 "You have a full load: {lot} Flour. Open the Trade Depot and select Sell on a route.":"Полная партия: {lot} ед. муки. Откройте торговый пункт и нажмите «Продать» у нужного маршрута.",
-"Order enough Flour for one load. The Miller collects Wheat and Wood for each batch.":"Закажите муку на одну партию для продажи. Перед каждым помолом мельник собирает пшеницу и древесину.",
-"The Miller brings Wheat from the Silo and Wood from the Wood Shed or Lumber Yard.":"Мельник приносит пшеницу из элеватора, а древесину — из дровяного сарая или с лесобазы.",
-"The mill is grinding. This order makes only as much Flour as you need for a full load.":"Мельница работает. Заказ завершится, когда муки хватит на полную партию для продажи.",
-"The mill is grinding. When this batch finishes, you can order the rest of the load.":"Мельница работает. После этого помола можно заказать недостающую муку.",
-"Construction is done. Select Finish Wind Mill before you can order Flour.":"Стройка закончена. Нажмите «Завершить мельницу», чтобы можно было заказать муку.",
-"All the Wood has arrived. Finish becomes available when the timer runs out.":"Вся древесина доставлена. Когда таймер закончится, станет доступна кнопка «Завершить».",
+"Construction is done. Select Open to start milling.":"Стройка закончена. Нажмите «Открыть».",
+"All the Wood has arrived. Open becomes available when the timer runs out.":"Вся древесина доставлена. Когда таймер закончится, станет доступна кнопка «Завершить».",
 "The Builder brings Wood from the Wood Shed or Lumber Yard. Leave a path to the site.":"Строитель приносит древесину из дровяного сарая или с лесобазы. Оставьте проход к стройплощадке.",
 "Check the Wind Mill card in Shop → Farm for what is blocking placement. The site needs empty meadow sharing a side with a road.":"Карточка мельницы в разделе «Магазин → Ферма» подскажет, что мешает стройке. Нужен свободный луг, граничащий с дорогой по стороне.",
 "Place the mill on the roadside plot. The Builder brings Wood before construction can start.":"Поставьте мельницу на участке у дороги. Строитель принесёт древесину, после чего начнётся стройка.",
-"Stopping the order cancels future batches, not a batch already underway.":"Остановка заказа отменяет только будущие помолы. Начатый помол не прерывается.",
 "Only {route} is within your fuel budget.":"Топлива хватит только на один маршрут: {route}.",
 "Brookfield Market saves fuel. Cedar Junction gets the truck back sooner. Both pay the same.":"До рынка Брукфилда нужно меньше бензина. С Кедрового перекрёстка грузовик вернётся быстрее. Оплата одинаковая.",
-"Step {step} of 5":"Шаг {step} из 5",
-"First Flour sale complete":"Первая продажа муки завершена",
+"Step {step} of {total}":"Шаг {step} из {total}",
+"First Gasoline delivered":"Получен первый бензин",
+"Fuel is in the tank. Grow, sell, and refuel for the next trip.":"Топливо в баке. Выращивайте, продавайте и заправляйтесь.",
+"Clear space for the next building.":"Освободите место для следующего здания.",
+"Build the fuel chain":"Наладьте производство топлива",
+"Find {building} in Shop":"Найти в магазине: {building}",
+"Use your Flour earnings to build: {building}.":"На выручку от муки постройте: {building}.",
+"Upgrade a road so the Refinery can sit next to pavement.":"Заасфальтируйте дорогу, чтобы построить НПЗ рядом с ней.",
+"Build a Refinery beside the Paved Road.":"Постройте НПЗ у асфальтовой дороги.",
+"Choose Gasoline in Craft. It goes straight to the truck tank.":"Выберите бензин. Он поступит прямо в бак.",
+"Choose Petroleum in Craft. Wait for one unit to reach Fuel Storage.":"Выберите нефтепродукты и дождитесь первой поставки.",
+"Make Gasoline":"Произведите бензин",
+"Make Petroleum":"Произведите нефтепродукты",
+"Wait for the current batch before changing recipes.":"Перед сменой рецепта дождитесь готовности текущей партии.",
+"Open Refinery Craft":"Открыть производство НПЗ",
+"Recipe: {good}.":"Рецепт: {good}.",
+"Choose what this refinery makes. It repeats that recipe until you change it.":"Выберите продукт НПЗ. Завод повторяет рецепт, пока вы его не смените.",
 "Wait for the truck":"Дождитесь грузовика",
 "Track shipment":"Отследить груз",
 "Send the first load":"Отправьте первую партию",
 "Make Flour ({count}/{lot})":"Произведите муку ({count}/{lot})",
-"Let the current order finish, then choose Flour in Craft.":"Дождитесь конца заказа и выберите муку в меню производства.",
 "Farmers harvest ripe Wheat and deliver it to the Silo.":"Фермеры собирают спелую пшеницу и несут её в элеватор.",
-"Stop after this batch":"Остановить после помола",
-"Mill one shipment":"Смолоть партию на продажу",
 "View Wind Mill":"К мельнице",
-"Finish the Wind Mill":"Завершите строительство мельницы",
+"Open the Wind Mill":"Откройте мельницу",
 "Build the mill ({count}/{total} Wood)":"Постройте мельницу (древесина: {count}/{total})",
-"Finish Wind Mill":"Завершить мельницу",
+"Open Wind Mill":"Открыть мельницу",
 "View site":"К стройплощадке",
 "Place a Wind Mill":"Разместите мельницу",
 "Find Wind Mill in Shop":"Найти мельницу в магазине",
-"Wind Mill site placed. The Builder will deliver Wood.":"Стройплощадка готова. Строитель принесёт древесину.",
 "Sent {count} {good} to {route}.":"Груз отправлен: {good}, {count} ед. Пункт назначения: {route}.",
 "{time} s round trip · {fuel} Gasoline":"{time} с на рейс · бензин: {fuel} ед.",
 "No fuel · 0 Gasoline":"Топливо закончилось",
@@ -414,7 +421,7 @@ const FarmI18n=(()=>{
 "On return: ${cash} · {stars} stars":"По возвращении: ${cash} · звёзды: {stars}",
 "Remove the inland Trade Depot, then place one on edge meadow in Shop → Trade.":"Снесите торговый пункт в глубине карты и постройте новый на краю: «Магазин → Торговля».",
 "No Trade Depot. Select empty meadow at the map edge and open Shop → Trade to place one for free.":"Нет торгового пункта. Выберите свободный участок на краю карты и бесплатно постройте пункт через «Магазин → Торговля».",
-"No fuel. In Shop → Industrial, place a Refinery with an edge touching a Paved Road. Select the Refinery and choose Craft → Auto. Crude Oil comes from an Oil Pump, Energy from a Wind Turbine, and Water Drums from a Water Facility. Keep Fuel Storage and a Warehouse available.":"Нет топлива. В разделе «Магазин → Промышленность» постройте Нефтеперерабатывающий завод на участке с общей границей с асфальтовой дорогой. Выберите завод и нажмите «Производство → Авто». Сырая нефть — Нефтяная качалка, энергия — Ветрогенератор, бочки с водой — Станция розлива воды. Для работы нужны Топливное хранилище и Склад.",
+"No fuel. Use Shop → Industrial: build a Refinery beside a Paved Road. Choose Craft → Petroleum, then Gasoline. Crude Oil: Oil Pump. Energy: Wind Turbine. Water Drums: Water Facility. Keep Fuel Storage and a Warehouse.":"Нет топлива. В разделе «Магазин → Промышленность» постройте Нефтеперерабатывающий завод у асфальтовой дороги. Производство → Нефтепродукты, затем бензин. Сырая нефть: Нефтяная качалка. Энергия: Ветрогенератор. Бочки с водой: Станция розлива воды. Нужны Топливное хранилище и Склад.",
 "No fuel. Produce Gasoline at a Refinery before dispatching again.":"Нет топлива. Произведите бензин на НПЗ, чтобы снова отправлять грузы.",
 "Low fuel. You only have enough Gasoline for {routes}.":"Мало топлива. Доступные пункты назначения: {routes}.",
 "{good}, {count} in stock":"{good}: в запасе {count} ед.",
@@ -438,9 +445,9 @@ const FarmI18n=(()=>{
 "No Gasoline added. The ad did not complete or is unavailable.":"Топливо не добавлено: реклама недоступна или не досмотрена.",
 "Open Trade Depot":"Открыть торговый пункт",
 "Place depot · Free":"Построить бесплатно",
-"Built: {building}":"Построено: {building}",
 "Build {building} for ${cost}":"Построить «{building}» за ${cost}",
 "Start construction: {building} for ${cost}":"Начать строительство: «{building}» за ${cost}",
+"{count} more stars":"Ещё звёзд: {count}",
 "Town Lv. {level}":"Ур. городка: {level}",
 "Town Level {level}":"Уровень городка: {level}",
 "Unlocks at Town Level {level}.":"Откроется на уровне {level}.",
@@ -607,20 +614,38 @@ const FarmI18n=(()=>{
 "Fancy Cake":"Праздничный торт",
    "Decorative Cake": "Украшенный торт"
  };
+ const construction={
+  "Delivered Wood":"Доставленная древесина",
+  "Waiting for Wood from a lumberjack.":"Ожидание древесины от лесоруба.",
+  "Each Water Drum: 1 Wood · 60s":"Бочка воды: 1 древесина · 60 с",
+  "Construction Site":"Стройплощадка",
+  "Opened: {building}":"Открыто: {building}",
+  "Refund: ${cash}. Delivered materials are not returned.":"Возврат: ${cash}. Доставленные материалы не возвращаются.",
+  "Site placed: {building}":"Стройплощадка: {building}",
+  "{building} site":"Стройка: {building}",
+  "Build: {wood} Wood · {time}s":"Стройка: {wood} древесины · {time} с",
+  "Build: no materials · {time}s":"Без материалов · {time} с",
+  "Forestry crew delivering Wood":"Лесоруб доставляет древесину",
+  "Building: {building}":"Стройка: {building}",
+  "Open {building}":"Открыть: {building}"
+ };
  const localeTags={en:'en-US',ru:'ru-RU'};
  const numbers=Object.fromEntries(Object.entries(localeTags).map(([id,tag])=>[id,new Intl.NumberFormat(tag)]));
  const dates=Object.fromEntries(Object.entries(localeTags).map(([id,tag])=>[id,new Intl.DateTimeFormat(tag,{dateStyle:'medium',timeStyle:'short'})]));
  function resolve(language,href){
   const values=href?new URL(href,'https://rillbarrow.invalid').searchParams.getAll('lang'):[];
   if(values.length===1&&Object.hasOwn(localeTags,values[0]))return values[0];
-  return typeof language==='string'&&language.trim().toLowerCase().split('-')[0]==='ru'?'ru':'en';
+  try {
+   if(typeof language==='string'&&new Intl.Locale(language.trim()).language==='ru')return 'ru';
+  }catch{}
+  return 'en';
  }
  let language='en';
  const listeners=new Set(), originals=new WeakMap();
  const translated=(table,key)=>language==='ru'&&Object.hasOwn(table,key)?table[key]:undefined;
  const name=(key,english)=>translated(buildings,key)??english;
  const good=key=>translated(goods,key)??key;
- const t=(key,params={})=>(translated(messages,key)??translated(ru,key)??translated(goods,key)??key)
+ const t=(key,params={})=>(translated(construction,key)??translated(messages,key)??translated(ru,key)??translated(goods,key)??key)
   .replace(/\{(\w+)\}/g,(token,id)=>Object.hasOwn(params,id)?String(params[id]):token);
  const number=value=>numbers[language].format(value);
  const date=value=>dates[language].format(new Date(value));
@@ -644,7 +669,7 @@ const FarmI18n=(()=>{
   apply(doc);
   if(changed)for(const listener of listeners)listener();
  }
- // A few simulation validation messages predate localization. Match only known templates.
+ // Match known simulation messages.
  const storageLabel=key=>name(({Silo:'silo','Wood Shed':'woodshed','Lumber Yard':'lumberyard'})[key],t(key));
  const simulationCopy=[
   [/^Build a (Silo|Wood Shed|Lumber Yard|forestry storage) for (.+)\.$/,'Build a {storage} for {good}.',(storage,id)=>({storage:storageLabel(storage),good:good(id)})],

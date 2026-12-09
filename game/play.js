@@ -8,17 +8,17 @@ let manuallyPaused=referenceMode, pageBlurred=document.hasFocus?.()===false;
 let adHold=false,hostHold=false,hostMute=false,pageSuspended=false;
 // Selected by the build, never by URL parameters or an unrelated global SDK.
 const portalId=$('meta[name="rillbarrow-platform"]')?.content;
+const standalonePlay=!portalId&&!referenceMode;
 const portalMain=portalId?$('main'):null;
 // Local development controls must stay hidden even for release builds on loopback.
 const devUrl=new URL(window.location.href);
 const localDevelopment=!portalId&&!$('meta[name="rillbarrow-release"]')&&(devUrl.protocol==='file:'||
  ['localhost','127.0.0.1','[::1]'].includes(devUrl.hostname)&&devUrl.searchParams.get('dev')==='1');
-const startingFarm=FarmStarts.requested(window.location.href);
+let startingFarm=FarmStarts.requested(window.location.href,{development:localDevelopment&&!referenceMode,portal:portalId});
 const orchardMode=startingFarm.mode===orchardProfile.mode;
-const tutorialMode=startingFarm.mode===firstBuild.mode;
-const harvestPreviewEnabled=false;
+let tutorialMode=startingFarm.mode===firstBuild.mode;
 const workshopMode=!referenceMode&&startingFarm===FarmStarts.millAtTheBendPreview;
-const farmSaveKey=startingFarm.key;
+let farmSaveKey=startingFarm.key;
 if(tutorialMode)document.body.classList.add('first-build-mode');
 if(referenceMode)document.body.classList.add('reference-mode');
 const adapter=createPortalAdapter(portalId,{onHostHold(hold){hostHold=hold;syncRunState();},
@@ -43,7 +43,9 @@ let s=preview?preview.create():startingFarm.create(),sel=preview?.selected??star
  hover=-1,paused=manuallyPaused||inBackground()||startingPlatform,rate=1,half,ox,oy;
 let guidedPace=!!adapter&&tutorialMode&&!referenceMode;
 if(guidedPace)rate=8;
-if(!referenceMode&&!startingPlatform){s=FarmStarts.load(platform.load(farmSaveKey),startingFarm)??s;}
+let resumedFarm=!referenceMode&&!startingPlatform?FarmStarts.load(platform.load(farmSaveKey),startingFarm):null;
+if(resumedFarm)s=resumedFarm;
+const freshTour=standalonePlay&&tutorialMode&&FarmStarts.takeTour(window);
 if(tutorialMode)sel=firstBuildSelection();
 function firstBuildSelection(){
  const goal=FarmFirstBuild.view(s), depot=edgeDepot(s);
@@ -51,7 +53,10 @@ function firstBuildSelection(){
 }
 function persist(){
  if(referenceMode)return;
- if(!platform.save(farmSaveKey,JSON.stringify(s))){$('#notice').textContent=t('Your browser could not save this farm. Changes may be lost when you leave.')}
+ if(!platform.save(farmSaveKey,JSON.stringify(s))){
+  if(!saveFailed)notifyFarm(t('Your browser could not save this farm. Changes may be lost when you leave.'));
+  saveFailed=true;
+ }else saveFailed=false;
 }
 const svgModels=new Set(['builderhouse','workerhouse','powerplant','waterpump','nuclearpower','steelmill','boxingfacility','forklift','ironmine','shallowmine','clayfield','wildclover','freightpier','tradepier',...(orchardMode?[orchardProfile.kind]:[])]);
 const spriteKeys=new Set([...svgModels,'wheatYoung','wheatGrowing','woodshed','lumberyard','sheeppen','trough','rancherhouse','milkbarn','pasture','atv','beehive','beekeeper','mill','fabric','cakery','bakery','cocoa','chocolate','duckhouse','strawberry','tractor','lumberjack','windpump','logger','turbine','warehouse','sandmine','glassfactory','lumbermill','oakfarm','winery','vines','cabernet','pinot','refinery','waterfacility','oilpump','fuelstore','silo','store','house','well','pond','forest','treefarm','depot','rocks','feedmill','coop','saltfield','mint','candyshop','wheat','cane','cotton','pumpkin','sprout']);
@@ -86,7 +91,26 @@ function workerFrame(){
 }
 function syncWorkerMotion(force=false){workerMotion.sync(workerFrame(),performance.now(),force);}
 syncWorkerMotion();
+const coarsePointer=window.matchMedia?.('(pointer: coarse)');
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const farmNotice=$('#notice'), farmNoticeDuration=5000;
+let farmNoticeTimer, farmNoticeMotion, saveFailed=false;
+function clearFarmNotice(){
+ if(farmNoticeTimer!==undefined)clearTimeout(farmNoticeTimer);
+ farmNoticeTimer=undefined;
+ farmNoticeMotion?.cancel();
+ farmNoticeMotion=undefined;
+ farmNotice.textContent='';
+}
+function notifyFarm(message){
+ clearFarmNotice();
+ farmNotice.textContent=message;
+ if(!reducedMotion?.matches)farmNoticeMotion=farmNotice.animate?.([
+  {opacity:0,translate:'0 6px'}, {opacity:1,translate:'0 0',offset:.04},
+  {opacity:1,translate:'0 0',offset:.96}, {opacity:0,translate:'0 4px'},
+ ],farmNoticeDuration);
+ farmNoticeTimer=setTimeout(clearFarmNotice,farmNoticeDuration);
+}
 // Give workers small, stable walking lanes without moving a crop or door target.
 function workerLane(id,{x,y,opacity=1}){
  const x0=Math.floor(x),y0=Math.floor(y);
@@ -218,10 +242,10 @@ function drawConstruction(i,tile){
  groundRect(x-.46,y-.46,.92,.92,.08,'#724c2b');
  groundRect(x-.42,y-.42,.84,.84,.06,'#e1aa60');
  groundRect(x-.35,y-.35,.7,.7,.04,'#95603a');
- for(let j=0;j<tile.wood;j++)groundRect(x-.27+j*.11,y-.24,.075,.46,.014,'#f5d399');
+ for(let j=0;j<tile.wood;j++)groundRect(x-.27+j*(.54/Math.max(1,constructionPlan(siteTarget(tile)).wood)),y-.24,.075,.46,.014,'#f5d399');
  for(const dx of [-.39,.31])for(const dy of [-.39,.31])groundRect(x+dx,y+dy,.08,.08,.012,'#fff0bd');
  cx.restore();
- if(tile.p!==firstBuild.ticks)return;
+ if(tile.p!==constructionPlan(siteTarget(tile)).ticks)return;
  const [u,v]=proj(x,y),size=Math.max(9,half*.32),top=v-size*1.6;
  cx.beginPath();cx.arc(u,top,size,0,Math.PI*2);cx.fillStyle='#377853';cx.fill();
  cx.lineWidth=2;cx.strokeStyle='#fff8df';cx.stroke();
@@ -366,9 +390,12 @@ function drawGroundLayer(width,height,dpr){
 function draw(){if(!cv.clientWidth)return;let r=cv.getBoundingClientRect(),D=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(r.width*D)||cv.height!==Math.round(r.height*D)){cv.width=Math.round(r.width*D);cv.height=Math.round(r.height*D)}cx.setTransform(D,0,0,D,0,0);cx.clearRect(0,0,r.width,r.height);half=FarmCamera.fit(r.width,r.height,N,camera.yaw)*camera.zoom;
  const shortForest=forestMode&&r.height<=430&&r.width>r.height;
  const sceneScale=forestMode?(shortForest?.62:r.width<600?1:.67):referenceMode&&r.width>=600?.92:1;
- half*=sceneScale;
+ const compact=FarmCamera.compactView(r.width,r.height,!preview&&coarsePointer?.matches);
+ const viewScale=sceneScale*FarmCamera.framingScale(compact);
+ half*=viewScale;
  axes=FarmCamera.axes(half,camera.yaw);const mid=(N-1)/2;
- camera.x=Math.max(-r.width*.48,Math.min(r.width*.48,camera.x));camera.y=Math.max(-r.height*.48,Math.min(r.height*.48,camera.y));
+ const pan=FarmCamera.panLimits(r.width,r.height,N,axes,compact);
+ camera.x=Math.max(-pan.x,Math.min(pan.x,camera.x));camera.y=Math.max(-pan.y,Math.min(pan.y,camera.y));
  const previewPan=!forestMode&&referenceMode&&r.width>=1050?Math.min(r.width*.06,94):0;
  ox=r.width/2+previewPan+camera.x-mid*(axes.a+axes.c);
  oy=r.height/2+(forestMode?r.height*(shortForest?-.065:.06):referenceMode&&r.width>=900?-r.height*.026:7)+camera.y-mid*(axes.b+axes.d);
@@ -379,7 +406,7 @@ function draw(){if(!cv.clientWidth)return;let r=cv.getBoundingClientRect(),D=Mat
  }
  // Keep the raster tier stable through an orbit; viewport, zoom and DPR
  // can change the tier, but the fitting variation at diagonal yaw cannot.
- window.setFarmMeshScale?.(FarmCamera.fit(r.width,r.height,N,0)*camera.zoom*sceneScale*D);
+ window.setFarmMeshScale?.(FarmCamera.fit(r.width,r.height,N,0)*camera.zoom*viewScale*D);
  drawGroundLayer(r.width,r.height,D);
  if(hover>=0&&hover!==sel)tile(hover%N,hover/N|0,'#fff6b04d','#f9f4b8');
  if(sel>=0){
@@ -479,7 +506,7 @@ function renderFlushPlan(plan){
 plotFlush.onclick=()=>{
  const tile=s.tiles[sel], plan=storageFlushPlan(s,sel);
  if(!Object.hasOwn(storageLimits,tile.k))return;
- if(!plan.length){$('#notice').textContent=flushReason(tile.k);return;}
+ if(!plan.length){notifyFarm(flushReason(tile.k));return;}
  flushTarget={i:sel,tile,plan};
  $('#flush-copy').textContent=t('Discard the goods below from the town-wide {name} pool, not just this building. Goods in transit and stock committed to the Miller are kept.',{name:isForestryStorage(tile.k)&&hasLumberYard(s)?t('forestry'):buildingLabel(tile.k)})+(tile.k==='fuelstore'?t(' Gasoline is not affected.'):'');
  $('#flush-feedback').textContent='';
@@ -500,7 +527,7 @@ confirmFlush.onclick=()=>{
   return;
  }
  flushDialog.close();
- $('#notice').textContent=t('Flushed available stock from {name}.',{name:buildingLabel(target.tile.k)});
+ notifyFarm(t('Flushed available stock from {name}.',{name:buildingLabel(target.tile.k)}));
  persist();ui();draw();
 };
 flushDialog.addEventListener('close',()=>{
@@ -510,17 +537,18 @@ flushDialog.addEventListener('close',()=>{
 const finishSite=$('#plot-construction-finish'), cancelSite=$('#plot-construction-cancel'), constructionDialog=$('#construction-dialog');
 let constructionTarget=null;
 finishSite.onclick=()=>{
+ const kind=siteTarget(s.tiles[sel]);
  if(!finishConstruction(s,sel))return;
  syncWorkerMotion();
- act(sel);plotCraft.focus({preventScroll:true});
- // The guide already presents the next action; keep the plot controls clear.
- $('#notice').textContent='';
+ act(sel);(plotCraft.hidden?plotIdentity:plotCraft).focus({preventScroll:true});
+ if(tutorialMode&&kind==='mill')clearFarmNotice();
+ else notifyFarm(t('Opened: {building}',{building:buildingLabel(kind)}));
  persist();
 };
 cancelSite.onclick=()=>{
  if(constructionCancelBlock(s,sel))return;
  constructionTarget={i:sel,tile:s.tiles[sel]};
- $('#construction-copy').textContent=t('You get ${cash} back. Wood already delivered is not refunded; the Builder takes any Wood still in hand back to forestry storage.',{cash:fmt(price.mill)});
+ $('#construction-copy').textContent=t('Refund: ${cash}. Delivered materials are not returned.',{cash:fmt(siteCost(s,s.tiles[sel]))});
  constructionDialog.showModal();
 };
 $('#confirm-construction-cancel').onclick=()=>{
@@ -531,7 +559,7 @@ $('#confirm-construction-cancel').onclick=()=>{
  if(!cancelConstruction(s,sel))return;
  syncWorkerMotion();
  constructionDialog.close();act(sel);plotAction.focus({preventScroll:true});
- $('#notice').textContent=t('Construction canceled. Refunded ${cash}.',{cash:fmt(price.mill)});
+ notifyFarm(t('Construction canceled. Refunded ${cash}.',{cash:fmt(price.mill)}));
  persist();
 };
 constructionDialog.addEventListener('close',()=>{
@@ -539,14 +567,14 @@ constructionDialog.addEventListener('close',()=>{
  if(!plotMenu.hidden&&!cancelSite.hidden)cancelSite.focus({preventScroll:true});
 });
 const plotCraft=$('#plot-menu-craft'), craftPanel=$('#plot-menu-recipes'), craftOptions=$('#plot-menu-recipe-options');
-const makeRow=$('#plot-menu-make-row'), plotMake=$('#plot-menu-make'), craftHint=$('#plot-menu-recipe-hint');
-let millingChoice=null;
+const millDetails=$('#plot-menu-mill-details'), craftHint=$('#plot-menu-recipe-hint');
+
 const buildingCard=$('#building-status'), buildingPin=$('#building-status-pin');
 let removalTarget=null, craftOpen=false;
 function setCraftOpen(open){
  craftOpen=open;
  if(!open){
-  millingChoice=null;
+
   $('#plot-menu-craft-announcement').textContent='';
   plotCraft.removeAttribute('aria-describedby');
  }
@@ -565,7 +593,7 @@ function closePlotMenu(restoreFocus=false){
 }
 function act(i){
  if(i<0){closePlotMenu();return;}
- if(sel!==i){$('#notice').textContent='';setCraftOpen(false);}
+ if(sel!==i)setCraftOpen(false);
  sel=i;
  plotMenu.hidden=false;ui();draw();
 }
@@ -617,32 +645,25 @@ plotIdentity.onclick=()=>{
 };
 closeInspector.onclick=dismissInspector;
 plotCraft.onclick=()=>{
- if(!craftOpen&&tutorialMode&&s.tiles[sel].k==='mill')$('#notice').textContent='';
- setCraftOpen(!craftOpen);syncPlotMenu(s.tiles[sel].k);draw();
+ if(!craftOpen&&tutorialMode&&s.tiles[sel].k==='mill')clearFarmNotice();
+ setCraftOpen(!craftOpen);syncPlotMenu(s.tiles[sel].k);syncGuideTarget();draw();
  if(craftOpen){
   const choice=Array.from(craftOptions.children).find(b=>!b.disabled&&b.getAttribute('aria-pressed')==='true');
-  (choice??(!makeRow.hidden?plotMake:null))?.focus?.({preventScroll:true});
+  choice?.focus?.({preventScroll:true});
  }
-};
-plotMake.onclick=()=>{
- if(!tutorialMode||!craftOpen||s.tiles[sel]?.k!=='mill'||!millingChoice)return;
- if(!requestMilling(s,sel,millingChoice))return;
- syncWorkerMotion();
- $('#plot-menu-craft-announcement').textContent=t('Batch ordered: {good}.',{good:goodLabel(millingChoice)});
- persist();ui();draw();
 };
 plotRotate.onclick=()=>{
  const block=rotateBlock(s,sel);
- if(block){$('#notice').textContent=localReason(block);return;}
+ if(block){notifyFarm(localReason(block));return;}
  if(!rotateBuilding(s,sel))return;
  syncWorkerMotion();
- $('#notice').textContent=t('Rotated: {name}.',{name:buildingLabel(s.tiles[sel].k)});
+ notifyFarm(t('Rotated: {name}.',{name:buildingLabel(s.tiles[sel].k)}));
  persist();ui();draw();
 };
 function removalName(tile){return tile.k==='grass'&&tile.stump?t('Stump'):buildingLabel(tile.k);}
 plotRemove.onclick=()=>{
  const kind=s.tiles[sel].k, block=removalBlock(s,sel);
- if(block){$('#notice').textContent=localReason(block);return;}
+ if(block){notifyFarm(localReason(block));return;}
  removalTarget={i:sel,tile:s.tiles[sel]};
  const refund=plotRemovalRefund(removalTarget.tile);
  const aftermath=kind==='depot'?' Shipping will pause until you place a new Trade Depot from Shop → Trade.':kind==='mill'?' Any unfinished batch and ingredients already picked up by its Miller will be lost.':kind==='grass'?'':' Any unfinished work on this plot will be lost.';
@@ -659,7 +680,7 @@ $('#confirm-remove').onclick=()=>{
  syncWorkerMotion();
  removeDialog.close();
  closePlotMenu(true);
- $('#notice').textContent=t('Removed: {name}.',{name:removalName(target.tile)});
+ notifyFarm(t('Removed: {name}.',{name:removalName(target.tile)}));
  persist();ui();draw();
 };
 removeDialog.addEventListener('close',()=>{removalTarget=null;if(!plotMenu.hidden&&!plotRemove.hidden)plotRemove.focus();});
@@ -703,6 +724,10 @@ cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{
  if(document.hidden||pageSuspended||adHold||hostHold||startingPlatform||leavingFarm)return;
  const {pointerId:id,clientX:x,clientY:y}=e;
+ if(e.pointerType==='touch'||e.pointerType==='mouse'){
+  const touch=e.pointerType==='touch';
+  if(touch!==touchMapHint){touchMapHint=touch;syncMapHint();}
+ }
  if(e.pointerType==='touch'){
   if(e.button!==0||touches.has(id)||(!touches.size&&(gesture||!e.isPrimary)))return;
   touches.set(id,{x,y});
@@ -764,7 +789,8 @@ const tradeGoods=[
  'Crude Oil','Energy','Wheat','Wood','Flour','Pumpkin','Pumpkin Pie','Batter','Cake','Cotton','Cotton Yarn','Wool','Wool Yarn','Uniforms',...(orchardMode?[orchardProfile.good]:[])
 ];
 const tradeFullLots=$('#trade-full-lots'), tradeSearch=$('#trade-search');
-let tradeGood=null;
+let tradeGood=null, lastTradeReturn=null;
+const tradeReturnCopy=({cash,stars})=>t('Truck returned with ${cash} and {stars} stars.',{cash:fmt(cash),stars:fmt(stars)});
 tradeFullLots.onchange=tradeSearch.oninput=()=>syncTrade();
 const tradeText=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
 const tradePicks=tradeGoods.map(good=>{
@@ -810,30 +836,6 @@ const tradeCards=Object.entries(tradeRoutes).map(([id,route])=>{
  card.append(info,payout,action,reason);$('#trade-routes').append(card);
  return {id,route,action,cash,stars,reason,label,quote};
 });
-const fuelRewardBuild=$('meta[name="rillbarrow-rewarded"]')?.content==='emergency-fuel';
-const fuelOffer=$('#trade-fuel-offer'),fuelAd=$('#trade-fuel-ad');
-let fuelAdPending=false;
-const fuelEligible=town=>fuelRewardBuild&&!referenceMode&&platform.canShowRewarded&&canClaimEmergencyFuel(town);
-fuelAd.onclick=async event=>{
- if(!event.isTrusted||fuelAdPending||!trade.open||!fuelEligible(s))return;
- const town=s;
- let confirmed=false;
- fuelAdPending=true;
- syncTrade();
- const granted=await requestFarmAd(event,{
-  eligible:fuelEligible,
-  grant(farm){
-   confirmed=true;
-   return emergencyFuelCheckpoint(farm,text=>platform.save(farmSaveKey,text));
-  },
- });
- fuelAdPending=false;
- if(s===town&&trade.open&&!leavingFarm){
-  tradeText($('#trade-notice'),t(granted?'1 Gasoline added. Choose Brookfield Market when you’re ready.':
-   confirmed?'Could not save your Gasoline. No fuel was added.':'No Gasoline added. The ad did not complete or is unavailable.'));
- }
- ui();
-};
 function syncTrade(){
  const active=shipmentStatus(s),fuel=tradeFuelStatus(s.gas);
  const hudFuel=fuel.state==='empty'?t('No fuel · 0 Gasoline'):fuel.state==='limited'?t('Low fuel · {count} Gasoline',{count:fmt(s.gas)}):'';
@@ -860,14 +862,10 @@ function syncTrade(){
  const depotMessage=edgeDepot(s)<0?(s.tiles.some(t=>t.k==='depot')?'Remove the inland Trade Depot, then place one on edge meadow in Shop → Trade.':'No Trade Depot. Select empty meadow at the map edge and open Shop → Trade to place one for free.'):'';
  tradeText($('#trade-depot-warning'),t(depotMessage));
  const fuelMessage=fuel.state==='empty'?(isTownProgression(s)?
-  'No fuel. In Shop → Industrial, place a Refinery with an edge touching a Paved Road. Select the Refinery and choose Craft → Auto. Crude Oil comes from an Oil Pump, Energy from a Wind Turbine, and Water Drums from a Water Facility. Keep Fuel Storage and a Warehouse available.':
+  'No fuel. Use Shop → Industrial: build a Refinery beside a Paved Road. Choose Craft → Petroleum, then Gasoline. Crude Oil: Oil Pump. Energy: Wind Turbine. Water Drums: Water Facility. Keep Fuel Storage and a Warehouse.':
   'No fuel. Produce Gasoline at a Refinery before dispatching again.'):
   fuel.state==='limited'?t('Low fuel. You only have enough Gasoline for {routes}.',{routes:fuel.affordable.map(route=>t(route.name)).join(FarmI18n.language==='ru'?' или ':' or ')}):'';
  tradeText($('#trade-fuel'),t(fuelMessage));
- const moveRewardFocus=document.activeElement===fuelAd;
- fuelOffer.hidden=!fuelEligible(s);
- fuelAd.disabled=fuelAdPending;
- if(moveRewardFocus&&(fuelOffer.hidden||fuelAdPending))$('#trade-title').focus({preventScroll:true});
  const fullLots=Boolean(tradeFullLots.checked), search=(tradeSearch.value??'').trim().toLowerCase();
  let hasStock=false, hasMatch=false, first=null, firstFull=null, keepSelection=false, lostPickFocus=false;
  for(const {good,pick,quantity} of tradePicks){
@@ -925,16 +923,16 @@ function openTrade(opener=$('#open-trade'),cargo){
  opener?.focus?.({preventScroll:true});
  tradeSearch.value='';
  if(cargo)tradeGood=cargo;
- $('#trade-notice').textContent='';
+ $('#trade-notice').textContent=!s.trip&&lastTradeReturn?tradeReturnCopy(lastTradeReturn):'';
  trade.showModal();
  ui();
  $('#trade-body').scrollTop=0;
 }
-function openShop(group,opener=$('#open-shop')){shopOpener=opener;opener.focus?.({preventScroll:true});if(group)shopGroup=group;renderShop();shop.showModal();syncShop();}
+function openShop(group,opener=$('#open-shop')){shopOpener=opener;opener.focus?.({preventScroll:true});if(group)shopGroup=group;renderShop();shop.showModal();syncShop();syncGuideTarget();}
 $('#open-shop').onclick=()=>openShop();
 $('#open-trade').onclick=()=>openTrade();
 for(const group of FarmShop.categories){
- const tab=button(group,()=>{shopGroup=group;renderShop();syncShop()});
+ const tab=button(group,()=>{shopGroup=group;renderShop();syncShop();syncGuideTarget()});
  tab.dataset.category=group;categories.append(tab);
 }
 function renderShop(){
@@ -956,16 +954,16 @@ function renderShop(){
   const cost=key===orchardProfile.kind?orchardPlacementCost(s):price[key];
   const action=button(key==='depot'?(shortcut?'Open Trade Depot':'Place depot · Free'):'$'+fmt(cost),e=>{
    if(shortcut){openTrade();return;}
-   if(!build(s,sel,key)){syncShop();return;}
+   if(!startConstruction(s,sel,key)){syncShop();return;}
    void audio.cue(e?.isTrusted);
    syncWorkerMotion();
    const fromPlotMenu=shopOpener===plotAction;
    shop.close();
    if(s.tiles[sel].k===siteKind){
     act(sel);plotIdentity.focus({preventScroll:true});
-    $('#notice').textContent=t('Wind Mill site placed. The Builder will deliver Wood.');
+    notifyFarm(t('Site placed: {building}',{building:buildingLabel(key)}));
    }else{
-    closePlotMenu(fromPlotMenu);$('#notice').textContent=t('Built: {building}',{building:buildingLabel(key)});ui();draw();
+    closePlotMenu(fromPlotMenu);notifyFarm(t('Built: {building}',{building:buildingLabel(key)}));ui();draw();
    }
    persist();
   });
@@ -1030,7 +1028,11 @@ function syncShop(){
    key==='bakery'?t('Active production · Makes Butter, Dough or Baguette.'):
    Object.hasOwn(laterCrops,key)?t('Needs {count} water. Farmers harvest {good} and deliver to the Silo.',{count:fmt(irrigatedCrops[key]),good:goodLabel(cropData(key)[0])}):
    Object.hasOwn(storageLimits,key)?t('Adds {count} storage slots.',{count:fmt(storageLimits[key])}):t('Ready to build'));
-  if(detail.textContent!==text)detail.textContent=text;
+  const plan=shortcut?null:constructionPlan(key);
+  const requirement=plan?(plan.wood?t('Build: {wood} Wood · {time}s',{wood:fmt(plan.wood),time:fmt(plan.ticks)}):t('Build: no materials · {time}s',{time:fmt(plan.ticks)})):'';
+  const drum=key==='waterfacility'?t('Each Water Drum: 1 Wood · 60s'):'';
+  const copy=[text,requirement,drum].filter(Boolean).join(' · ');
+  if(detail.textContent!==copy)detail.textContent=copy;
   action.disabled=Boolean(blocked);
   action.closest('.shop-card').classList.toggle('unavailable',Boolean(blocked));
  }
@@ -1085,7 +1087,7 @@ function updateRefineryControls(tile){
  if(refineryControls.hidden)return;
  for(const control of refineryControls.querySelectorAll('button')){
   control.disabled=tile.p>0;
-  control.setAttribute('aria-pressed',String((tile.recipe??'Auto')===control.dataset.label));
+  control.setAttribute('aria-pressed',String((tile.product??refineryRecipe(tile))===control.dataset.label));
  }
 }
 function refineryRecipeSummary({materials,ticks}){
@@ -1099,18 +1101,17 @@ function refineryStatus(tile){
  if(phase==='storage')return (elapsed>=ticks?output+' is ready. '+(block??'Waiting for delivery.'):
   output+' batch not started. '+(block??'Waiting for space in Fuel Storage.'))+recipe;
  if(phase==='working')return 'Making '+output+': '+fmt(elapsed)+' of '+fmt(ticks)+' seconds.'+recipe;
- const supply={'Crude Oil':'Oil Pump',Petroleum:'Refinery set to Auto or Petroleum',Energy:'Wind Turbine','Water Drum':'Water Facility'};
+ const supply={'Crude Oil':'Oil Pump',Petroleum:'Refinery set to Petroleum',Energy:'Wind Turbine','Water Drum':'Water Facility'};
  const missing=materials.filter(({count,required})=>count<required).map(({name})=>name+' ('+supply[name]+')');
- const mode=tile.recipe?'Mode: '+tile.recipe+'.':'Auto uses Petroleum for Gasoline when available; otherwise it refines Crude Oil.';
+ const mode=t('Recipe: {good}.',{good:goodLabel(refineryRecipe(tile))});
  const readiness=missing.length?'Missing: '+missing.join(', ')+'.':'Ready to make '+output+'.';
  return readiness+(jetFuel?recipe:' '+mode);
 }
 for(const product of ['Flour','Sugar','Salt'])$('#windmill-recipes').append(button(product,()=>{if(setWindMillRecipe(s,sel,product)){persist();ui();draw()}}));
 function updateWindMillControls(tile){
- const group=$('#windmill-recipes');group.hidden=tutorialMode||tile.k!=='mill';
+ const group=$('#windmill-recipes');group.hidden=tile.k!=='mill';
  if(group.hidden)return;
- const locked=tile.p>0||productionStatus(s,sel)?.phase==='mill-supply';
- for(const b of group.querySelectorAll('button')){b.disabled=locked;b.setAttribute('aria-pressed',String((tile.recipe||'Flour')===b.dataset.label));}
+ for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String((tile.nextRecipe??tile.recipe)===b.dataset.label));
 }
 function windMillShopHint(){
  const {multiplier}=windMillPlacement(s,sel);
@@ -1390,7 +1391,7 @@ function setPlotPortrait(selector,src){
 function syncPlotPortraits(kind){
  const character=plotCharacterArt.get(kind);
  const art=character?'assets/'+character+'-avatar.svg':(kind==='rocks'||kind==='pond')?terrainPortraitSource(kind):
-  spriteSource(kind===siteKind?'mill':kind==='wheat'?wheatMeshKey(s,sel):kind);
+  spriteSource(kind===siteKind?siteTarget(s.tiles[sel]):kind==='wheat'?wheatMeshKey(s,sel):kind);
  if(!inspector.hidden)setPlotPortrait('#portrait',art);
  setPlotPortrait('#plot-menu-portrait',art);
  if(art)$('#plot-menu-land').setAttribute('hidden','');else $('#plot-menu-land').removeAttribute('hidden');
@@ -1398,7 +1399,7 @@ function syncPlotPortraits(kind){
 function syncPlotMenu(kind){
  if(plotMenu.hidden)return;
  syncPrimaryPlotAction(kind);
- const name=buildingLabel(kind), heading=$('#plot-menu-name');
+ const name=kind===siteKind?t('{building} site',{building:buildingLabel(siteTarget(s.tiles[sel]))}):buildingLabel(kind), heading=$('#plot-menu-name');
  const storage=Object.hasOwn(storageLimits,kind);
  plotFlush.hidden=!storage;
  if(storage){
@@ -1408,7 +1409,8 @@ function syncPlotMenu(kind){
   plotFlush.title=reason;
  }
  const site=kind===siteKind;
- finishSite.hidden=!site||s.tiles[sel].p!==firstBuild.ticks;
+ finishSite.hidden=!site||s.tiles[sel].p!==constructionPlan(siteTarget(s.tiles[sel])).ticks;
+ if(!finishSite.hidden)finishSite.setAttribute('aria-label',t('Open {building}',{building:buildingLabel(siteTarget(s.tiles[sel]))}));
  cancelSite.hidden=!site;
  const cancelBlock=site?constructionCancelBlock(s,sel):null;
  cancelSite.disabled=!!cancelBlock;
@@ -1435,22 +1437,18 @@ function syncPlotMenu(kind){
  if(!craftOpen)return;
  const source=[...$(selector).querySelectorAll('button')];
  craftPanel.setAttribute('aria-label',t(kind==='candyshop'?'Candy Shop recipe':'Production recipe'));
- const manualMill=tutorialMode&&kind==='mill';
- makeRow.hidden=!manualMill;
- if(manualMill){syncMillingControls(source);return;}
+ millDetails.hidden=kind!=='mill';
+ if(kind==='mill'){syncMillingControls(source);return;}
  const hint=craftHint, locked=source.every(b=>b.disabled);
- const supply=kind==='mill'?productionStatus(s,sel):null;
- const supplying=supply?.phase==='mill-supply';
  const mine=mining?productionStatus(s,sel):null;
  const refinery=kind==='refinery'?productionStatus(s,sel):null;
  const chocolate=kind==='chocolate'?productionStatus(s,sel):null;
  const candy=kind==='candyshop'?productionStatus(s,sel):null;
- hint.hidden=!locked&&!supplying&&!mine&&!chocolate&&!candy&&kind!=='refinery';
+ hint.hidden=!locked&&!mine&&!chocolate&&!candy&&kind!=='refinery';
  const copy=candy?candyCraftHint(candy):chocolate?chocolateCraftHint(chocolate):mine?(locked?mineLockText(mine):fmt(mine.ticks)+' s per batch · '+mineBatchInputs(mine)):
-  supplying?millingPhaseText(supply)+' · '+deliveredMaterials(supply):
   refinery?.output==='Jet Fuel'?refineryRecipeSummary(refinery)+'. Not truck fuel.'+(locked?' Recipe locked until delivery.':''):
   locked?(kind==='cakery'?cakeryLockText(productionStatus(s,sel).output):kind==='bakery'?(s.tiles[sel].recipe??'Butter')+' recipe locked until delivery.':'Finish the current batch to change recipes.'):
-  kind==='refinery'?'Auto runs both stages. Use a fixed mode to dedicate this refinery to one product.':'';
+  kind==='refinery'?t('Choose what this refinery makes. It repeats that recipe until you change it.'):'';
  if(hint.textContent!==copy)hint.textContent=copy;
  if(candy||chocolate)plotCraft.setAttribute('aria-describedby','plot-menu-recipe-hint');
  if(inlineRecipeKind!==kind){
@@ -1466,35 +1464,25 @@ function syncPlotMenu(kind){
  });
 }
 function syncMillingControls(source){
- const tile=s.tiles[sel], block=millingRequestBlock(s,sel);
- const committed=tile.p>0||s.miller?.target===sel;
- if(committed||s.firstFlourOrder===sel||!millingChoice)millingChoice=tile.recipe;
+ const tile=s.tiles[sel],status=productionStatus(s,sel),active=['working','storage','mill-supply'].includes(status.phase);
  if(inlineRecipeKind!=='mill'){
-  craftOptions.replaceChildren(...source.map(recipe=>button(recipe.dataset.label,()=>{
-   millingChoice=recipe.dataset.label;syncPlotMenu('mill');draw();
-  })));
+  craftOptions.replaceChildren(...source.map(recipe=>button(recipe.dataset.label,()=>recipe.click())));
+  craftPanel.dataset.recipeKind='mill';
   inlineRecipeKind='mill';
  }
- for(const control of craftOptions.children){
-  if(committed&&document.activeElement===control)plotMake.focus({preventScroll:true});
-  control.disabled=committed||s.firstFlourOrder===sel;
-  control.setAttribute('aria-pressed',String(control.dataset.label===millingChoice));
- }
- const {output,ticks,multiplier,materials}=windMillRecipePreview(s,sel,millingChoice);
- const timing=committed?windMillTiming(s,sel):{ticks,multiplier};
- $('#plot-menu-recipe-duration').textContent='1 '+goodLabel(output)+' · '+t('{time} s',{time:fmt(timing.ticks)})+(timing.multiplier>1?t(' · Wind ×')+timing.multiplier:'');
- const status=committed?productionStatus(s,sel):null;
- $('#plot-menu-recipe-inputs').textContent=status?deliveredMaterials(status):
-  materials.map(({name,required,available})=>fmt(required)+' '+goodLabel(name)+' ('+t('{count} in stock',{count:fmt(available)})+')').join(' + ');
- plotMake.setAttribute('aria-disabled',String(!!block));
- craftHint.hidden=!block;
- craftHint.textContent=status?millingPhaseText(status):localReason(block)??'';
+ source.forEach((recipe,i)=>craftOptions.children[i].setAttribute('aria-pressed',recipe.getAttribute('aria-pressed')));
+ $('#plot-menu-recipe-duration').textContent='1 '+goodLabel(status.output)+' · '+t('{time} s',{time:fmt(status.ticks)});
+ $('#plot-menu-recipe-inputs').textContent=active?deliveredMaterials(status):
+  status.materials.map(({name,required})=>fmt(required)+' '+goodLabel(name)).join(' + ');
+ craftHint.hidden=false;
+ const queued=tile.nextRecipe?t('Next batch: {good}',{good:goodLabel(tile.nextRecipe)}):'';
+ craftHint.textContent=[millingPhaseText(status),queued].filter(Boolean).join(' · ');
 }
 function deliveredMaterials({materials},separator=' · '){
  return t('Delivered: ')+materials.map(({name,count,required})=>goodLabel(name)+' '+fmt(count)+' / '+fmt(required)).join(separator);
 }
 function millingPhaseText({phase,elapsed,ticks,carrying,nextInput,supplied,block,returning}){
- if(phase==='mill-idle')return t(tutorialMode?'Idle · Open Craft and select Make.':'Idle · Waiting to start a batch.');
+ if(phase==='idle'||phase==='ready')return localReason(block)??t('Starts automatically');
  if(phase==='mill-supply'){
   if(block)return localReason(block)+(carrying?' '+t('Miller carrying {good}',{good:goodLabel(carrying)})+'.':'');
   if(returning)return t('Miller returning surplus {good}',{good:goodLabel(carrying)});
@@ -1635,15 +1623,16 @@ function updateBuildingCard(){
  plotIdentity.setAttribute('aria-describedby','building-product building-materials building-phase'+(wind.hidden?'':' building-wind'));
  const progress=$('#building-progress'), materials=$('#building-materials');
  const {phase,elapsed,block}=status;
- const mining=isMine(kind), site=kind===siteKind, physicalSupply=kind==='mill'&&(tutorialMode||phase==='mill-supply');
- materials.setAttribute('aria-label',t(site?'Materials delivered to this site':physicalSupply?'Materials delivered to the Wind Mill':elapsed>0?'Materials committed to this batch':'Town stock available for this batch'));
+ const mining=isMine(kind), site=kind===siteKind, physicalSupply=kind==='mill'&&(tutorialMode||phase==='mill-supply'), drumSupply=kind==='waterfacility'&&s.tiles[sel].drumWood!==undefined;
+
+ materials.setAttribute('aria-label',t(site?'Materials delivered to this site':physicalSupply?'Materials delivered to the Wind Mill':drumSupply?'Delivered Wood':elapsed>0?'Materials committed to this batch':'Town stock available for this batch'));
  buildingCard.dataset.phase=phase;
  buildingCard.dataset.milling=String(physicalSupply);
- $('#building-product').textContent=goodLabel(status.output);
+ $('#building-product').textContent=site?buildingLabel(siteTarget(s.tiles[sel])):goodLabel(status.output);
  $('#building-idle').hidden=phase!=='idle'&&phase!=='mill-idle';
  materials.hidden=!status.materials.length;
  updateMaterialRows(status.materials);
- $('#building-phase').textContent=site?constructionPhaseText(status):physicalSupply?millingPhaseText(status):phase==='idle'?(block??(mining||kind==='bakery'||kind==='cakery'||kind==='chocolate'||kind==='candyshop'?missingBatchMaterials(status.materials):'Idle · Waiting for materials')):
+ $('#building-phase').textContent=site?constructionPhaseText(status):physicalSupply?millingPhaseText(status):phase==='idle'?(drumSupply?t('Waiting for Wood from a lumberjack.'):block??(mining||kind==='bakery'||kind==='cakery'||kind==='chocolate'||kind==='candyshop'?missingBatchMaterials(status.materials):'Idle · Waiting for materials')):
   phase==='storage'?(elapsed>=status.ticks?'Complete · ':kind==='refinery'?'Not started · ':'')+(block??'Waiting for storage'):
   phase==='pickup'?'Complete · Waiting for pickup':phase==='working'?(mining?'Extracting':'In production')+' · '+fmt(elapsed)+' / '+fmt(status.ticks)+' s':
   mining?'Ready to extract · '+fmt(status.ticks)+' s':'Ready for next batch';
@@ -1652,9 +1641,9 @@ function updateBuildingCard(){
  if(!progress.hidden){progress.max=status.ticks;progress.value=elapsed;}
 }
 function constructionPhaseText({phase,elapsed,ticks,block}){
- if(phase==='built')return t('Ready · Select Finish to open the Wind Mill.');
+ if(phase==='built')return t('Ready · Select Open to activate.');
  if(phase==='building')return t('Building · {time}s remaining',{time:fmt(ticks-elapsed)});
- return localReason(block??'Builder delivering Wood');
+ return localReason(block??(s.tiles[sel].target===undefined?'Builder delivering Wood':'Forestry crew delivering Wood'));
 }
 function plotRoof(i){
  const tile=s.tiles[i], [center,ground]=proj(i%N,i/N|0);
@@ -1663,7 +1652,7 @@ function plotRoof(i){
  const growth=treeRegrowth(tile), key=tile.k==='wheat'?wheatMeshKey(s,i):tile.k;
  let top;
  if(growth!==null)top=growth===0?-half*.43:window.farmMeshRoof(key,half*growth,yaw)??-half*.5;
- else if(tile.k===siteKind)top=tile.p===firstBuild.ticks?-Math.max(9,half*.32)*2.6:-half*.24;
+ else if(tile.k===siteKind)top=tile.p===constructionPlan(siteTarget(tile)).ticks?-Math.max(9,half*.32)*2.6:-half*.24;
  else if(sprite)top=(sprite.roof[1]/128-.894)*half*1.7;
  else top=window.farmMeshRoof(key,half,yaw)??-half*1.35;
  return {x,roof:ground+top,ground};
@@ -1844,7 +1833,30 @@ $('#close-craft-stats').onclick=()=>{
  setCraftStatsVisible(false);
  scoreOpener.focus({preventScroll:true});
 };
+const townScore={label:$('#score-town-level'),badge:$('#score-level'),number:$('#score-level-number'),ring:$('#score-ring-fill'),description:$('#score-level-description'),
+ panel:$('#score-town'),title:$('#score-town-title'),stars:$('#score-town-stars'),goal:$('#score-town-goal')};
+function syncTownScore(){
+ const progress=referenceMode?null:townLevelProgress(s);
+ townScore.label.hidden=townScore.badge.hidden=townScore.description.hidden=townScore.panel.hidden=!progress;
+ if(!progress)return;
+ const title=t('Town Level {level}',{level:fmt(progress.level)});
+ const stars=progress.missingStars?t('{count} more stars',{count:fmt(progress.missingStars)}):'';
+ const goal=t(progress.objective);
+ const set=(el,text)=>{if(el.textContent!==text)el.textContent=text;};
+ set(townScore.label,t('Town Lv. {level}',{level:fmt(progress.level)}));
+ set(townScore.number,fmt(progress.level));
+ const dash=progress.percent+' 100';
+ if(townScore.ring.getAttribute('stroke-dasharray')!==dash)townScore.ring.setAttribute('stroke-dasharray',dash);
+ set(townScore.description,[title,stars,goal].filter(Boolean).join(' · '));
+ if(scoreDialog.open){
+  set(townScore.title,title);
+  townScore.stars.hidden=!stars;
+  set(townScore.stars,stars);
+  set(townScore.goal,goal);
+ }
+}
 function syncScore(){
+ syncTownScore();
  const stars=fmt(s.stars), label=$('#stars');
  if(label.textContent!==stars)label.textContent=stars;
  if(scoreDialog.open){
@@ -1855,64 +1867,107 @@ function syncScore(){
 }
 scoreOpener.onclick=()=>{scoreOpener.focus({preventScroll:true});showCraftStats.checked=!craftStats.hidden;scoreDialog.showModal();syncScore();};
 scoreDialog.addEventListener('close',()=>scoreOpener.focus({preventScroll:true}));
-const guide=$('#first-build-guide'), guideAction=$('#guide-action');
+const guide=$('#first-build-guide'), guideAction=$('#guide-action'), guideOpener=$('#open-first-build-guide');
+let guideActive=false, introShown=false;
+function openFirstBuildGuide(){
+ if(!tutorialMode||guide.open||adHold||hostHold)return;
+ guideActive=true;
+ syncFirstBuildGuide();
+ guide.showModal();
+ syncGuideTarget();
+}
 if(tutorialMode){
- guide.hidden=false;
- guide.open=!window.matchMedia('(max-height: 430px)').matches;
- let openedFromGuide=false;
- trade.addEventListener('close',()=>{
-  if(!openedFromGuide)return;
-  openedFromGuide=false;
-  (guideAction.hidden||!guide.open?guide.querySelector('summary'):guideAction).focus({preventScroll:true});
+ guide.hidden=guideOpener.hidden=false;
+ guideOpener.onclick=openFirstBuildGuide;
+ const dismissGuide=()=>{
+  guideActive=false;
+  guide.close();
+  syncGuideTarget();
+ };
+ $('#guide-close').onclick=$('#guide-later').onclick=dismissGuide;
+ guide.addEventListener('cancel',event=>{event.preventDefault();dismissGuide();});
+ guide.addEventListener('close',()=>{
+  if(!document.activeElement||document.activeElement===document.body)guideOpener.focus({preventScroll:true});
  });
+ for(const dialog of [shop,trade])dialog.addEventListener('close',syncGuideTarget);
  guideAction.onclick=()=>{
   const goal=FarmFirstBuild.view(s);
+  guide.close();
+  syncGuideTarget();
   if(goal.action==='trade'){
-   openedFromGuide=true;
-   openTrade(guideAction,'Flour');
+   openTrade(guideOpener,'Flour');
    if(s.trip)$('#trade-trip').focus({preventScroll:true});
-   return;
-  }
-  if(goal.action==='stop-flour'){
-   if(stopFirstFlourOrder(s)){persist();ui();}
    return;
   }
   if(goal.plot===undefined)return;
   act(goal.plot);
   if(goal.action==='shop'){
-   openShop('Farm',guideAction);
-   const mill=shopCards.find(({key})=>key==='mill');
-   mill?.card.scrollIntoView?.({block:'nearest'});
-   if(!mill?.action.disabled)mill?.action.focus?.({preventScroll:true});
+   openShop(goal.group??'Farm',guideOpener);
+   const item=shopCards.find(({key})=>key===(goal.kind??'mill'));
+   item?.card.scrollIntoView?.({block:'nearest'});
+   if(!item?.action.disabled)item?.action.focus?.({preventScroll:true});
   }else if(goal.action==='finish'){
    finishSite.click();
-   guideAction.focus({preventScroll:true});
-  }else if(goal.action==='order-flour'){
-   if(startFirstFlourOrder(s,goal.plot)){syncWorkerMotion();persist();ui();draw();}
+   guideOpener.focus({preventScroll:true});
+  }else if(goal.action==='craft'||goal.action==='plot'&&s.tiles[sel].k==='mill'){
+   if(!craftOpen)plotCraft.click();
+   if(goal.recipe){
+    const choice=[...craftOptions.children].find(button=>button.dataset.label===goal.recipe);
+    if(!choice?.disabled)choice?.focus?.({preventScroll:true});
+   }
   }else primaryPlotControl().focus({preventScroll:true});
  };
+}
+let guideTarget;
+function syncGuideTarget(){
+ let next;
+ if(tutorialMode&&guideActive){
+  const goal=FarmFirstBuild.view(s);
+  if(shop.open){
+   if(goal.action==='shop'&&sel===goal.plot)next=shopCards.find(card=>card.key===(goal.kind??'mill'))?.action;
+  }else if(trade.open){
+   if(goal.step===4&&tradeGood==='Flour')next=tradeCards.find(({action})=>!action.disabled)?.action;
+  }else if(goal.action==='craft'&&!guide.open&&craftOpen&&sel===goal.plot){
+   next=[...craftOptions.children].find(button=>button.dataset.label===goal.recipe&&button.getAttribute('aria-pressed')!=='true');
+  }else if(['shop','finish','plot','trade','craft'].includes(goal.action)&&goal.step!==5){
+   next=guide.open?guideAction:guideOpener;
+  }
+  if(next?.disabled||next?.hidden)next=undefined;
+ }
+ if(next===guideTarget)return;
+ guideTarget?.removeAttribute('data-guide-target');
+ next?.setAttribute('data-guide-target','');
+ guideTarget=next;
 }
 function syncFirstBuildGuide(){
  if(!tutorialMode)return;
  const {step,title,copy,tip,action,label}=FarmFirstBuild.view(s,FarmI18n);
  // Do not re-announce the same objective on every farm tick.
- for(const [id,text] of [['guide-progress',t('Step {step} of 5',{step})],['guide-title',title],['guide-copy',copy],['guide-tip',tip??''],['guide-action',label??'']]){
+ for(const [id,text] of [['guide-progress',t('Step {step} of {total}',{step,total:FarmFirstBuild.steps})],['guide-title',title],['guide-copy',copy],['guide-tip',tip??''],['guide-action',label??'']]){
   const node=$('#'+id);if(node.textContent!==text)node.textContent=text;
  }
  $('#guide-tip').hidden=!tip;
- if(!action&&document.activeElement===guideAction)guide.querySelector('summary').focus({preventScroll:true});
+ if(!action&&document.activeElement===guideAction)$('#guide-later').focus({preventScroll:true});
  guideAction.hidden=!action;
-}
-function syncProfileTownLevel(){
- const badge=$('#profile-town-level'),status=townProgressionStatus(s);
- badge.hidden=!status;
- const text=status?t('Town Lv. {level}',{level:fmt(status.level)}):'';
- if(badge.textContent!==text)badge.textContent=text;
 }
 function syncProfileCash(){
  const cashLabel=$('#profile-cash'),warning=$('#cash-warning'),help=$('#cash-warning-help');
  const {low,minimum}=cashReserveStatus(s.cash),show=low&&!referenceMode;
  $('#cash').textContent=fmt(s.cash);
+ const payrollLine=$('#hud-payroll');
+ const payroll=referenceMode?null:payrollStatus(s);
+ payrollLine.hidden=!payroll?.workers;
+ if(payroll?.workers){
+  const remaining=fmt(Math.floor(payroll.remaining/60))+':'+String(payroll.remaining%60).padStart(2,'0');
+  const cost='$'+fmt(payroll.cost);
+  const detail=FarmI18n.language==='ru'?'Зарплата: '+cost+' через '+remaining:'Next payroll: '+cost+' in '+remaining;
+  const payrollCost=$('#hud-payroll-cost'),description=$('#hud-payroll-description');
+  const progress=$('#hud-payroll-progress'),elapsed=wageInterval-payroll.remaining;
+  if(progress.max!==wageInterval)progress.max=wageInterval;
+  if(progress.value!==elapsed)progress.value=elapsed;
+  if(payrollCost.textContent!==cost)payrollCost.textContent=cost;
+  if(description.textContent!==detail)description.textContent=detail;
+ }
  const message=show?t('Low cash'):'';
  if(warning.textContent!==message){
   warning.textContent=message;
@@ -1932,19 +1987,17 @@ function syncWorkshopObjective(){
 }
 function ui(){
  syncWorkshopObjective();
- if(harvestPreviewEnabled&&window.FarmHarvestPreview)window.FarmHarvestPreview.sync({enabled:true,level:s.townLevel});
  idlePlots=farmIdlePlots(s);
- inventoryHud();syncScore();syncCraftStats();syncFirstBuildGuide();syncProfileTownLevel();syncProfileCash();let a=s.tiles[sel],k=a.k;updateWindMillControls(a);updateMillControls(a);updateWineryControls(a);updateBakeryControls(a);updateCakeryControls(a);updateChocolateControls(a);updateCandyControls(a);updateFabricControls(a);updateMineControls(a);updateSteelControls(a);updateRefineryControls(a);$('#selname').textContent=buildingLabel(k);$('#eng').textContent=t('{kind} · Plot {x}, {y}',{kind:t(names[k][1]),x:fmt(sel%N+1),y:fmt((sel/N|0)+1)});$('#status').textContent=localReason(isMine(k)?mineStatus():Object.hasOwn(industrialProductionVerbs,k)?industrialProductionStatus(a):k==='waterpump'?waterPumpNote(sel):k==='steelmill'?steelStatus():k==='boxingfacility'?'Static model · Packing is not active yet.':k==='forklift'?'Static model · Cargo transport is not active yet.':Object.hasOwn(homeRoles,k)?homeWorkerStatus(k):k==='clayfield'?'Static terrain · Clay collection is not active yet.':k==='wildclover'?'Static terrain · Clover has no gameplay effects yet.':(k==='tradepier'||k==='freightpier')?'Static model · Water shipments are not active yet.':k===siteKind?constructionPhaseText(constructionStatus(s,sel)):k===orchardProfile.kind?orchardStatus(a):svgModels.has(k)?'Static model · This building does not add a worker yet.':k==='depot'?(s.trip?'Truck in transit. Open Trade Depot for its ETA.':'The truck is parked here. Open Trade Depot to plan a shipment.'):(k==='feedmill'||k==='coop')?poultryStatus(a):k==='sheeppen'?sheepStatus(a):k==='trough'?'Model preview · Feed deliveries are not active yet.':k==='milkbarn'?milkStatus():k==='atv'?'Model preview · The ATV is parked; ranch work is not active yet.':k==='beehive'?'Model preview · Pollination and honey production are not active yet.':k==='beekeeper'?'Model preview · Beekeepers are not active yet.':k==='pasture'?'Model preview · Grazing is not active yet.':k==='saltfield'?saltGrowthText(saltFieldStatus(s,sel)):k==='candyshop'?candyStatus(sel):(k==='sandmine'||k==='glassfactory')?glassChainStatus(a):k==='winery'?wineryStatus(a):k==='lumbermill'?lumberStatus(a):k==='refinery'?refineryStatus(a):k==='oilpump'?oilStatus(a):Object.hasOwn(storageLimits,k)?storageStatus(k):k==='turbine'?turbineStatus(a):k==='tractor'?'Model preview · Tractor harvesting is not active yet.':k==='windpump'?'Farmers collect one bucket per trip for Wheat, Cocoa and Strawberries, just like at a Well. No passive irrigation.':k==='duckhouse'?'Model preview · This cottage does not add a worker yet.':k==='chocolate'?chocolateStatus(sel):k==='bakery'?bakeryStatus():k==='cakery'?cakeryStatus():k==='fabric'?fabricStatus(a):k==='mill'?windMillStatus(a):Object.hasOwn(irrigatedCrops,k)?irrigatedCropSummary(sel):k==='forest'||a.stump?forestHarvestStatus(a,sel):k==='well'?'Farmers collect water here for Wheat, Cocoa and Strawberries.':(k==='mint'||k==='cane'||k==='cabernet'||k==='pinot'||k==='vines'||k==='cotton'||k==='pumpkin')?fieldStatus(a):isWoodCrop(k)?woodFieldStatus(a,sel):'');syncStorageStock(k);syncPlotMenu(k);updateBuildingCard();syncShop();syncTrade();$('#clock').textContent=fmt(Math.floor(s.t/60))+':'+String(s.t%60).padStart(2,'0').toLocaleString('en-US')}
+ inventoryHud();syncScore();syncCraftStats();syncFirstBuildGuide();syncProfileCash();let a=s.tiles[sel],k=a.k;updateWindMillControls(a);updateMillControls(a);updateWineryControls(a);updateBakeryControls(a);updateCakeryControls(a);updateChocolateControls(a);updateCandyControls(a);updateFabricControls(a);updateMineControls(a);updateSteelControls(a);updateRefineryControls(a);$('#selname').textContent=buildingLabel(k);$('#eng').textContent=t('{kind} · Plot {x}, {y}',{kind:t(names[k][1]),x:fmt(sel%N+1),y:fmt((sel/N|0)+1)});$('#status').textContent=localReason(isMine(k)?mineStatus():Object.hasOwn(industrialProductionVerbs,k)?industrialProductionStatus(a):k==='waterpump'?waterPumpNote(sel):k==='steelmill'?steelStatus():k==='boxingfacility'?'Static model · Packing is not active yet.':k==='forklift'?'Static model · Cargo transport is not active yet.':Object.hasOwn(homeRoles,k)?homeWorkerStatus(k):k==='clayfield'?'Static terrain · Clay collection is not active yet.':k==='wildclover'?'Static terrain · Clover has no gameplay effects yet.':(k==='tradepier'||k==='freightpier')?'Static model · Water shipments are not active yet.':k===siteKind?constructionPhaseText(constructionStatus(s,sel)):k===orchardProfile.kind?orchardStatus(a):svgModels.has(k)?'Static model · This building does not add a worker yet.':k==='depot'?(s.trip?'Truck in transit. Open Trade Depot for its ETA.':'The truck is parked here. Open Trade Depot to plan a shipment.'):(k==='feedmill'||k==='coop')?poultryStatus(a):k==='sheeppen'?sheepStatus(a):k==='trough'?'Model preview · Feed deliveries are not active yet.':k==='milkbarn'?milkStatus():k==='atv'?'Model preview · The ATV is parked; ranch work is not active yet.':k==='beehive'?'Model preview · Pollination and honey production are not active yet.':k==='beekeeper'?'Model preview · Beekeepers are not active yet.':k==='pasture'?'Model preview · Grazing is not active yet.':k==='saltfield'?saltGrowthText(saltFieldStatus(s,sel)):k==='candyshop'?candyStatus(sel):(k==='sandmine'||k==='glassfactory')?glassChainStatus(a):k==='winery'?wineryStatus(a):k==='lumbermill'?lumberStatus(a):k==='refinery'?refineryStatus(a):k==='oilpump'?oilStatus(a):Object.hasOwn(storageLimits,k)?storageStatus(k):k==='turbine'?turbineStatus(a):k==='tractor'?'Model preview · Tractor harvesting is not active yet.':k==='windpump'?'Farmers collect one bucket per trip for Wheat, Cocoa and Strawberries, just like at a Well. No passive irrigation.':k==='duckhouse'?'Model preview · This cottage does not add a worker yet.':k==='chocolate'?chocolateStatus(sel):k==='bakery'?bakeryStatus():k==='cakery'?cakeryStatus():k==='fabric'?fabricStatus(a):k==='mill'?windMillStatus(a):Object.hasOwn(irrigatedCrops,k)?irrigatedCropSummary(sel):k==='forest'||a.stump?forestHarvestStatus(a,sel):k==='well'?'Farmers collect water here for Wheat, Cocoa and Strawberries.':(k==='mint'||k==='cane'||k==='cabernet'||k==='pinot'||k==='vines'||k==='cotton'||k==='pumpkin')?fieldStatus(a):isWoodCrop(k)?woodFieldStatus(a,sel):'');syncStorageStock(k);syncPlotMenu(k);updateBuildingCard();syncShop();syncTrade();syncGuideTarget();$('#clock').textContent=fmt(Math.floor(s.t/60))+':'+String(s.t%60).padStart(2,'0').toLocaleString('en-US')}
 function syncModeCopy(){
- $('#tutorial-link').href=FarmStarts.url(window.location.href,FarmStarts.presets.find(preset=>preset.mode===firstBuild.mode));
+ $('#tutorial-link').href=FarmStarts.url(window.location.href,FarmStarts.presets.find(preset=>preset.mode===firstBuild.mode),{portal:portalId});
  if(tutorialMode){
  $('#profile-location').textContent=t('First Build');
  $('#map-title').textContent=t('First Build tutorial');
- $('#score-event span:not(.sr-only)').textContent=t('First Build');
  $('#score-mode').textContent=t('First Build tutorial');
- $('#score-mode-copy').textContent=t('Use the First Build guide to place a Wind Mill, make Flour and send your first shipment. Collapse it if you prefer to explore on your own.');
+ $('#score-mode-copy').textContent=t('Use the First Build guide to place a Wind Mill, make Flour and send your first shipment. Close it if you prefer to explore on your own.');
  $('#score-note').textContent=t('This tutorial has its own browser save. Your regular farm is not changed.');
- $('#tutorial-link').href=FarmStarts.url(window.location.href,FarmStarts.presets[0]);
+ $('#tutorial-link').href=FarmStarts.url(window.location.href,FarmStarts.presets[0],{portal:portalId});
  $('#tutorial-link').textContent=t('Return to the regular farm');
 }else if(startingFarm!==FarmStarts.presets[0]){
  $('#profile-location').textContent=t(startingFarm.title);
@@ -1952,6 +2005,13 @@ function syncModeCopy(){
  $('#score-mode').textContent=t(startingFarm.title);
  $('#score-mode-copy').textContent=t(startingFarm.detail);
  $('#score-note').textContent=t('This start has its own browser save. Open New game in the farm profile to switch starts.');
+}else if(portalId==='crazygames'){
+ $('#profile-location').textContent=t('Brookfield Flats');
+ $('#map-title').textContent=t('Brookfield Flats');
+ $('#score-mode').textContent=t('Solo farm');
+ $('#score-mode-copy').textContent=t('Ship goods for cash and stars.');
+ $('#score-note').textContent=t('Sell goods at the Trade Depot to earn stars and cash. Your score stays with this farm.');
+ $('#tutorial-link').textContent=t('Open First Build tutorial');
 }
 }
 syncModeCopy();
@@ -1980,7 +2040,7 @@ function syncRunState(){
  syncPause();syncTrade();draw();
 }
 const devControls=$('#dev-controls');
-if(devControls)devControls.hidden=!localDevelopment;
+if(devControls)devControls.inert=devControls.hidden=!localDevelopment;
 $('#pause').onclick=()=>{manuallyPaused=!manuallyPaused;syncRunState();};
 function syncSpeed(){
  if(guidedPace&&s.firstFlourShipment){guidedPace=false;rate=1;}
@@ -2018,14 +2078,15 @@ function advanceFarm(){
  if(activeShipment&&!s.trip){
   syncSpeed();
   const [cash,stars]=activeQuote;
-  $('#trade-notice').textContent=t('Truck returned with ${cash} and {stars} stars.',{cash:fmt(cash),stars:fmt(stars)});
-  $('#notice').textContent=$('#trade-notice').textContent;
+  lastTradeReturn={cash,stars};
+  $('#trade-notice').textContent=tradeReturnCopy(lastTradeReturn);
+  notifyFarm($('#trade-notice').textContent);
  }
  persist();ui();draw();
 }
 audio.setHeld(inBackground()||leavingFarm||startingPlatform);
 FarmI18n.onChange(()=>{
- syncModeCopy();syncPause();syncSpeed();syncZoomCopy();
+ syncModeCopy();syncPause();syncSpeed();syncZoomCopy();syncMapHint();syncFullscreen();
  for(const tab of categories.children)tab.textContent=t(tab.dataset.category);
  for(const control of document.querySelectorAll?.('fieldset button')??[]){
   if(control.dataset.label)control.textContent=t(control.dataset.label);
@@ -2047,6 +2108,10 @@ function revealFarm(){
  loadingProgress(100,'Farm ready');
  loadingScreen.hidden=true;
  $('main').inert=adHold||hostHold;
+ if(tutorialMode&&(!resumedFarm||freshTour)&&!introShown&&FarmFirstBuild.view(s).step===1&&!adHold&&!hostHold){
+  introShown=true;
+  openFirstBuildGuide();
+ }
 }
 if(loadingScreen){
  loadingScreen.setAttribute('data-started','');
@@ -2059,7 +2124,7 @@ if(!adapter){
 }else{
  portalMain.inert=true;
  const firstInput=e=>{
-  if(!e.isTrusted||startingPlatform||adHold||hostHold||!portalMain.contains(e.target))return;
+  if(!e.isTrusted||startingPlatform||adHold||hostHold||!(portalMain.contains(e.target)||guide.contains(e.target)))return;
   interacted=true;
   document.removeEventListener('keydown',firstInput);
   document.removeEventListener('pointerdown',firstInput);
@@ -2075,8 +2140,24 @@ if(!adapter){
    loadingProgress(80,'Loading farm data…');
    if(!referenceMode){
     await platform.hydrate(FarmSaves.cloudSlots(FarmStarts.presets,FarmStarts.load));
-    const saved=FarmStarts.load(platform.load(farmSaveKey),startingFarm);
-    if(saved)restoreFarm(saved);
+    if(portalId==='crazygames'){
+     const {preset,farm}=FarmStarts.resumeEntry(window.location.href,portalId,key=>platform.load(key));
+     if(preset!==startingFarm){
+      startingFarm=preset;
+      farmSaveKey=preset.key;
+      tutorialMode=false;
+      guidedPace=false;
+      rate=1;
+      sel=preset.plot;
+      guide.hidden=guideOpener.hidden=true;
+      document.body.classList.remove('first-build-mode');
+      syncModeCopy();
+     }
+     if(farm){resumedFarm=farm;restoreFarm(farm);}
+    }else{
+     const saved=FarmStarts.load(platform.load(farmSaveKey),startingFarm);
+     if(saved){resumedFarm=saved;restoreFarm(saved);}
+    }
    }
   }catch{ /* Local play remains available if an optional host feature fails. */ }
   finally{
@@ -2089,22 +2170,14 @@ if(!adapter){
  }
 }
 
-// Ads are user-initiated. Do not bind a late completion to a replacement farm.
-function requestFarmAd(event, reward){
- if(!event?.isTrusted||startingPlatform||adHold||hostHold||leavingFarm||inBackground())return Promise.resolve(false);
- if(!reward)return platform.showInterstitial();
- const town=s;
- const isCurrent=()=>!leavingFarm&&!pageSuspended&&s===town&&reward.eligible(town)===true;
- if(!isCurrent())return Promise.resolve(false);
- return platform.showRewarded({isCurrent,grant:()=>reward.grant(town)});
-}
 
-function navigateToStart(preset){
+function navigateToStart(preset,{restart=false}={}){
  // Do not let an old in-memory tick overwrite the reset while leaving.
  leavingFarm=true;
  syncRunState();
  void platform.flushCloud();
- const target=FarmStarts.url(window.location.href,preset);
+ const target=FarmStarts.url(window.location.href,preset,{portal:portalId});
+ if(standalonePlay)FarmStarts.queueTour(window,restart&&preset.mode===firstBuild.mode);
  if(target===window.location.href)window.location.reload();else window.location.replace(target);
 }
 
@@ -2112,7 +2185,10 @@ function restoreFarm(farm){
  // The caller has validated the snapshot and persisted it before replacing live state.
  closePlotMenu();
  tradeGood=null;
+ lastTradeReturn=null;
  $('#trade-notice').textContent='';
+ clearFarmNotice();
+ saveFailed=false;
  s=farm;
  syncSpeed();
  hover=-1;
@@ -2122,7 +2198,35 @@ function restoreFarm(farm){
  if(tutorialMode)act(firstBuildSelection());else{ui();draw();}
 }
 
-const minZoom=1,maxZoom=2;
+let touchMapHint=!!coarsePointer?.matches;
+function syncMapHint(){
+ $('#map-hint').textContent=t(touchMapHint?'Drag · Pinch to zoom':'Drag to pan · Shift-drag to rotate');
+}
+coarsePointer?.addEventListener?.('change',event=>{touchMapHint=event.matches;syncMapHint();repaint();});
+syncMapHint();
+
+// Fullscreen the document so dialogs, the loading screen and safe areas stay in scope.
+const fullscreen=$('#fullscreen'), fullscreenRoot=document.documentElement;
+function syncFullscreen(){
+ if(!fullscreen)return;
+ const active=document.fullscreenElement===fullscreenRoot&&!!fullscreenRoot;
+ fullscreen.hidden=!active&&(!document.fullscreenEnabled||typeof fullscreenRoot?.requestFullscreen!=='function'||typeof document.exitFullscreen!=='function');
+ fullscreen.setAttribute('aria-pressed',String(active));
+ fullscreen.title=t(active?'Exit fullscreen':'Fullscreen');
+}
+if(fullscreen)fullscreen.onclick=async()=>{
+ if(fullscreen.hidden)return;
+ try{
+  if(document.fullscreenElement===fullscreenRoot)await document.exitFullscreen();
+  else await fullscreenRoot.requestFullscreen();
+ }catch{
+  notifyFarm(t('Could not switch fullscreen.'));
+ }finally{syncFullscreen();}
+};
+if(fullscreen)document.addEventListener('fullscreenchange',syncFullscreen);
+syncFullscreen();
+
+const minZoom=1,maxZoom=3;
 function syncZoomCopy(){const on=camera.zoom>minZoom,button=$('#zoom'),label=t(on?'Zoom out':'Zoom in');button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',label);button.title=label;}
 function syncCamera(){syncZoomCopy();hover=-1;draw()}
 function setCameraZoom(value,from,to=from){

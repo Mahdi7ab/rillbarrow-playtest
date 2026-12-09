@@ -130,7 +130,10 @@
         return true;
       },
       notify,
-      getLanguage: () => id === 'yandex' ? sdk.environment?.i18n?.lang : undefined,
+      getLanguage() {
+        if (id === 'crazygames') return sdk?.user?.systemInfo?.locale;
+        if (id === 'yandex') return sdk?.environment?.i18n?.lang;
+      },
       showInterstitial: () => ad(false), showRewarded: () => ad(true),
       // Poki has no private checkpoint adapter here; never put saves in public-by-code AUDS.
       ...(id !== 'yandex' ? {} : {
@@ -199,7 +202,9 @@
       this.#adapter = adapter;
       this.#localScope = adapter?.id === 'crazygames' || adapter?.id === 'yandex' ? adapter.id : null;
       this.#storage = storage;
-      this.#language = typeof language === 'string' && language.trim() || 'en';
+      // CrazyGames requires English when the SDK locale is unavailable. Do not
+      // infer it from the browser, country, or account state (including before init).
+      this.#language = adapter?.id === 'crazygames' ? 'en' : (typeof language === 'string' && language.trim() || 'en');
       this.#onAdHold = onAdHold;
       this.#adTimeoutMs = timeoutMs(adTimeoutMs, 30000);
       this.#initTimeoutMs = timeoutMs(initTimeoutMs, 5000);
@@ -219,7 +224,9 @@
           if (result !== false && result !== TIMEOUT) {
             this.#ready = true;
             const language = browserValue(() => this.#adapter.getLanguage?.());
-            if (typeof language === 'string' && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(language)) this.#language = language;
+            if (typeof language === 'string' && browserValue(() => new Intl.Locale(language.trim()))) {
+              this.#language = language.trim();
+            }
             this.#flushNotifications();
             return true;
           }

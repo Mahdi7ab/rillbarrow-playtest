@@ -17,17 +17,18 @@
  const dialog=document.querySelector('#load-dialog');
  const loadCopy=document.querySelector('#load-copy');
  const preview=document.body.classList.contains('reference-mode');
- const checkpointKey=farmSaveKey+'.manual';
- const mode=startingFarm.mode;
+ const checkpointKey=()=>farmSaveKey+'.manual';
  const idleFeedback=()=>localDevelopment?t(preview?'Only for this preview.':'Stored on this browser only.'):'';
  document.querySelector('.profile-shortcuts').hidden=!localDevelopment;
+ const standaloneNewGame=document.querySelector('#standalone-new-game');
+ if(standaloneNewGame)standaloneNewGame.hidden=!(standalonePlay&&!localDevelopment);
  FarmI18n.onChange(()=>{feedback.textContent=idleFeedback();});
  const defaultName=label.textContent;
  let name=defaultName;
  function showName(){
   label.textContent=input.value=name;
   label.hidden=name===defaultName;
-  trigger.setAttribute('aria-describedby', (label.hidden?'':'profile-name ')+'profile-location profile-town-level profile-cash');
+  trigger.setAttribute('aria-describedby', (label.hidden?'':'profile-name ')+'profile-location profile-cash');
  }
  try {
   const saved=preview?null:localStorage.getItem(key)?.trim();
@@ -83,9 +84,9 @@
  function refreshSlot(){
   loadButton.disabled=true;
   try{
-   const raw=platform.load(checkpointKey);
+   const raw=platform.load(checkpointKey());
    if(raw===null){saveSlot.textContent=t('No manual save yet.');return;}
-   saveSlot.textContent=t('Saved {date}',{date:timestamp(decode(raw,mode))});
+   saveSlot.textContent=t('Saved {date}',{date:timestamp(decode(raw,startingFarm.mode))});
    loadButton.disabled=false;
   }catch{saveSlot.textContent=t('Manual save unavailable. Save again or import a backup.');}
  }
@@ -96,13 +97,13 @@
   dialog.showModal();
  }
  document.querySelector('#save-game').addEventListener('click',()=>{
-  try{if(!platform.save(checkpointKey,snapshot(s,name)))throw new Error('Local save failed');}
+  try{if(!platform.save(checkpointKey(),snapshot(s,name)))throw new Error('Local save failed');}
   catch{saveMessage('Could not save in this browser. Try Export file instead.',true);return;}
   refreshSlot();
   saveMessage('Manual save updated. Autosave will not overwrite it.');
  });
  loadButton.addEventListener('click',()=>{
-  try{askToLoad(decode(platform.load(checkpointKey),mode),loadButton);}
+  try{askToLoad(decode(platform.load(checkpointKey()),startingFarm.mode),loadButton);}
   catch{refreshSlot();saveMessage('Could not read the manual save. Try importing a backup.',true);}
  });
  document.querySelector('#export-game').addEventListener('click',()=>{
@@ -124,7 +125,7 @@
   if(!file)return;
   if(file.size>maxBytes){saveMessage('This save file is too large.',true);return;}
   let checkpoint;
-  try{checkpoint=decode(await file.text(),mode);}
+  try{checkpoint=decode(await file.text(),startingFarm.mode);}
   catch(error){saveMessage(error instanceof Error&&/^(?:This save file is too large\.|This save file uses an unsupported format version\.|This is not a valid Rillbarrow save file\.|Open (?:First Build|Town Progression|AnariStudio Orchard|The Mill at the Bend|the regular farm) to load this save\.)$/.test(error.message)?error.message:'Could not read this file.',true);return;}
   if(!dialog.open){profile.open=true;askToLoad(checkpoint,importButton);}
  });
@@ -147,7 +148,7 @@
   loadOpener=null;
  });
  profile.addEventListener('toggle',()=>{if(profile.open)refreshSlot();});
- window.addEventListener('storage',event=>{if(event.key===checkpointKey||event.key===null)refreshSlot();});
+ window.addEventListener('storage',event=>{if(event.key===checkpointKey()||event.key===null)refreshSlot();});
  FarmI18n.onChange(refreshSlot);
  refreshSlot();
 })();

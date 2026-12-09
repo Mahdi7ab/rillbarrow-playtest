@@ -30,7 +30,7 @@ function orchardPlacementBlock(s){
  if(s.mode!==orchardProfile.mode)return 'This item cannot be built.';
  if(s.orchardCharter==='locked')return 'At Town Level 3, send a full lot of Blue Steel and wait for the truck to return.';
  if(s.orchardCharter==='fulfilled'||s.trip?.good===orchardProfile.good)return 'The orchard shipment is already committed.';
- if(s.tiles.some(t=>t.k===orchardProfile.kind))return 'Only one Pomegranate Orchard is allowed.';
+ if(s.tiles.some(t=>t.k===orchardProfile.kind||t.k===siteKind&&t.target===orchardProfile.kind))return 'Only one Pomegranate Orchard is allowed.';
  if(s.orchardCharter==='eligible'&&s.cash<orchardProfile.cost+orchardProfile.reserve)return 'Keep $25,000 after the charter fee.';
  return s.orchardCharter==='active'||s.orchardCharter==='eligible'?null:'This item cannot be built.';
 }
@@ -54,11 +54,21 @@ const progressionObjectives=Object.freeze([
  'Ship a full lot of Cotton Yarn or Eggs and wait for the truck to return.',
  'All Town Levels unlocked.'
 ]);
+// Local milestones: stars from any sale fill the ring, but only the right returned load unlocks each tier.
+const townMilestones=[{stars:120,goods:['Flour']},{stars:240,goods:['Cotton Yarn','Eggs']}];
 const progressionBasics=new Set(['house','silo','store','well','waterpump','windpump','workerhouse','wheat','road','paved','treefarm','mill','lumberjack','logger','woodshed','lumberyard','turbine','warehouse','oilpump','fuelstore','waterfacility','refinery','depot']);
 const progressionVillage=new Set(['cotton','fabric','feedmill','coop','rancherhouse','sheeppen','milkbarn']);
 function freshTownProgression(){return {...fresh(),mode:townProgression.mode,townLevel:1};}
 function townProgressionStatus(s){
  return isTownProgression(s)?{level:s.townLevel,objective:progressionObjectives[s.townLevel-1]}:null;
+}
+function townLevelProgress(s){
+ if(!isTownProgression(s))return null;
+ const level=s.townLevel, milestone=townMilestones[level-1];
+ if(!milestone)return {level,percent:100,objective:progressionObjectives[2]};
+ const floor=townMilestones[level-2]?.stars??0;
+ return {level,next:level+1,missingStars:Math.max(0,milestone.stars-s.stars),
+  percent:Math.floor(80*Math.min(1,Math.max(0,(s.stars-floor)/(milestone.stars-floor)))),objective:progressionObjectives[level-1]};
 }
 function townBuildLevel(kind){return progressionBasics.has(kind)?1:progressionVillage.has(kind)?2:3;}
 function validTownProgression(s){
@@ -66,7 +76,30 @@ function validTownProgression(s){
  return s.v===SAVE_VERSION&&[1,2,3].includes(s.townLevel)&&s.shipments>=s.townLevel-1;
 }
 const siteKind='millsite';
-names[siteKind]=['Wind Mill Site','Construction'];
+names[siteKind]=['Construction Site','Construction'];
+// Local construction balance; separate from historical production recipes.
+const foundationProjects=new Set(['road','paved','wheat','cane','mint','saltfield','cotton','pumpkin','vines','cabernet','pinot','treefarm','oakfarm','cocoa','strawberry','clayfield','wildclover','pasture','lumberjack','logger','woodshed','lumberyard']);
+function constructionPlan(kind){
+ if(typeof kind!=='string')return null;
+ if(kind!==orchardProfile.kind&&kind!=='depot'&&!Object.hasOwn(price,kind))return null;
+ if(foundationProjects.has(kind))return {wood:0,ticks:isRoad(kind)?3:8};
+ if(kind==='mill')return {wood:firstBuild.wood,ticks:firstBuild.ticks};
+ if(kind==='waterfacility')return {wood:3,ticks:20};
+ const cost=price[kind]??0;
+ return cost>=8000?{wood:5,ticks:30}:cost>=3500?{wood:3,ticks:20}:{wood:2,ticks:12};
+}
+function siteTarget(tile){return tile.target===undefined?'mill':tile.target;}
+function siteCost(s,tile){const kind=siteTarget(tile);return kind===orchardProfile.kind?orchardPlacementCost(s):price[kind]??0;}
+function startConstruction(s,i,k){
+ if(buildBlock(s,i,k))return false;
+ if(s.mode===firstBuild.mode&&k==='mill')return build(s,i,k);
+ const plot=s.tiles[i],site={k:siteKind,target:k,p:0,wood:0};
+ if(plot.k==='road')site.upgrade=true;
+ if(plot.stump)site.clearedStump=true;
+ s.cash-=siteCost(s,site);
+ s.tiles[i]=site;
+ return true;
+}
 function freshFirstBuild(){
  const s=fresh();
  s.mode=firstBuild.mode;
@@ -94,7 +127,7 @@ function buildBlock(s,i,k){
  if(orchard){const blocked=orchardPlacementBlock(s);if(blocked)return blocked;}
  if(!orchard&&k!=='depot'&&!Object.hasOwn(price,k))return 'This item cannot be built.';
  if(isTownProgression(s)&&s.townLevel<townBuildLevel(k))return 'Unlocks at Town Level '+townBuildLevel(k)+'.';
- if(k==='depot'&&s.tiles.some(t=>t.k==='depot'))return 'Remove the existing Trade Depot first.';
+ if(k==='depot'&&s.tiles.some(t=>t.k==='depot'||t.k===siteKind&&t.target==='depot'))return 'Remove the existing Trade Depot first.';
  const requirements=buildRequirements(k);
  if(requirements.edge&&!isEdgePlot(i))return 'Choose an empty plot on the map edge for the Trade Depot.';
  const occupants=farmWorkers(s).filter(({worker})=>worker.i===i||worker.visit?.from===i);
@@ -104,7 +137,7 @@ function buildBlock(s,i,k){
  if(requirements.pond&&!bordersPond(s,i))return 'Needs an adjacent pond.';
  if(requirements.road==='paved'&&!neighbors(i).some(j=>s.tiles[j].k==='paved'))return 'Needs an adjacent paved road.';
  if(requirements.road==='any'&&!neighbors(i).some(j=>isRoad(s.tiles[j].k)))return 'Needs an adjacent dirt or paved road.';
- if(s.mode===firstBuild.mode&&k==='mill'&&s.tiles.some(t=>t.k===siteKind))return 'Finish or cancel the current Wind Mill site first.';
+ if(s.mode===firstBuild.mode&&k==='mill'&&s.tiles.some(t=>t.k===siteKind&&t.target===undefined))return 'Finish or cancel the current Wind Mill site first.';
  if(s.cash<(price[k]??0))return 'Not enough cash.';
  return null;
 }
@@ -115,11 +148,15 @@ function build(s,i,k){
   s.tiles[i]={k:siteKind,p:0,wood:0};
   s.cash-=price[k];return true;
  }
+ installBuilding(s,i,k);
+ s.cash-=price[k]??0;return true;
+}
+function installBuilding(s,i,k){
  s.tiles[i]={k,p:0};
  if(k==='mill')s.tiles[i].recipe='Flour';
  if(k==='lumbermill')s.tiles[i].recipe='Lumber';
  if(k==='winery')s.tiles[i].recipe='Chardonnay';
- s.cash-=price[k]??0;return true;
+ if(k===orchardProfile.kind)s.orchardCharter='active';
 }
 // Local plot-editing rules; rotating an authored door changes its approach tile.
 const rotatableBuildings=new Set(['nuclearpower','house','workerhouse','store','silo','mill','well','fabric','cakery','turbine','warehouse','oilpump','fuelstore','waterfacility','refinery','lumbermill','winery','sandmine','glassfactory','candyshop','feedmill','coop','woodshed','lumberyard','sheeppen','trough','rancherhouse','milkbarn','bakery','chocolate','tractor','lumberjack','atv','beehive','beekeeper','windpump','logger','duckhouse']);
@@ -141,11 +178,11 @@ function removalRefund(k){
  if(!Object.hasOwn(price,k)||isRoad(k)||isCrop(k)||isWoodCrop(k)||['clayfield','wildclover','pasture'].includes(k))return 0;
  return Math.round(price[k]/4);
 }
-function plotRemovalRefund(tile){return tile?.k==='grass'&&tile.stump===true?0:removalRefund(tile?.k);}
+function plotRemovalRefund(tile){if(tile?.k===siteKind)return null;return tile?.k==='grass'&&tile.stump===true?0:removalRefund(tile?.k);}
 function removalBlock(s,i){
  const tile=s.tiles[i], kind=tile?.k, refund=plotRemovalRefund(tile);
- if(!Number.isInteger(i)||refund===null)return 'There is nothing to remove on this plot.';
  if(kind===siteKind)return constructionCancelBlock(s,i);
+ if(!Number.isInteger(i)||refund===null)return 'There is nothing to remove on this plot.';
  if(kind==='depot'&&s.trip)return 'Wait for the truck to return before removing the Trade Depot.';
  if(!Number.isSafeInteger(s.cash+refund))return 'The refund would exceed the cash limit.';
  if(activeVisitAt(s,i))return 'Wait for the worker to leave this building.';
@@ -218,13 +255,19 @@ function windMillTiming(s,i){
  return {baseTicks,ticks,multiplier:ticks/baseTicks};
 }
 function validWindMill(tile){
- if(!Object.hasOwn(windMillRecipes,tile.recipe))return false;
+ if(!Object.hasOwn(windMillRecipes,tile.recipe)||Object.hasOwn(tile,'nextRecipe')&&
+    (typeof tile.nextRecipe!=='string'||!Object.hasOwn(windMillRecipes,tile.nextRecipe)||tile.nextRecipe===tile.recipe))return false;
  const base=windMillRecipes[tile.recipe].ticks,locked=tile.windTicks;
  return locked===undefined?tile.p<=base:
   tile.p>0&&tile.p<=locked&&windBlockSteps.some(step=>step*base===locked);
 }
 function setWindMillRecipe(s,i,product){
- return s.mode!==firstBuild.mode&&!millerAt(s,i)&&setRecipe(s,i,product,'mill',windMillRecipes);
+ const tile=s.tiles[i];
+ if(!Number.isInteger(i)||tile?.k!=='mill'||typeof product!=='string'||!Object.hasOwn(windMillRecipes,product))return false;
+ if(tile.p>0||millerAt(s,i)){
+  if(product===tile.recipe)delete tile.nextRecipe;else tile.nextRecipe=product;
+ }else{tile.recipe=product;delete tile.nextRecipe;}
+ return true;
 }
 function setMillRecipe(s,i,product){return setRecipe(s,i,product,'lumbermill',lumberRecipes)}
 function setWineryRecipe(s,i,product){return setRecipe(s,i,product,'winery',wineryRecipes)}
@@ -471,19 +514,22 @@ const refineryRecipes=Object.fromEntries([
  ['Petroleum',{'Crude Oil':1,Energy:1,'Water Drum':1}],['Gasoline',{Petroleum:1,Energy:1,'Water Drum':1}],
  ['Jet Fuel',{Petroleum:3,Energy:3,'Water Drum':2}]
 ].map(([output,inputs])=>[output,{inputs,output,ticks:R.stations.Refinery[output]}]));
-const refineryModes=['Auto',...Object.keys(refineryRecipes)];
+const refineryModes=Object.keys(refineryRecipes);
+const defaultRefineryRecipe='Petroleum';
+function refineryRecipe(tile){return tile.recipe??defaultRefineryRecipe;}
 function setRefineryMode(s,i,mode){
  const tile=s.tiles[i];
  if(!Number.isInteger(i)||tile?.k!=='refinery'||tile.p!==0||!refineryModes.includes(mode))return false;
- if(mode==='Auto')delete tile.recipe;else tile.recipe=mode;
+ tile.recipe=mode;
  return true;
 }
-function refineryBatch(s,plant){
- const output=plant.p>0?plant.product:plant.recipe??(s.stock.Petroleum>0?'Gasoline':'Petroleum');
+function refineryBatch(plant){
+ // Saves without a recipe used legacy Auto. Finish their paid output, then default to Petroleum.
+ const output=plant.p>0?plant.product:refineryRecipe(plant);
  return refineryRecipes[output];
 }
 function refine(s,plant,i){
- const batch=refineryBatch(s,plant), {output,ticks}=batch;
+ const batch=refineryBatch(plant), {output,ticks}=batch;
  if(plant.p===0){
   const costs=Object.entries(batchWithNuclearPower(s,i,batch).inputs);
   if(costs.some(([k,n])=>s.stock[k]<n)||refineryStartBlock(s,batch))return;
@@ -492,7 +538,10 @@ function refine(s,plant,i){
  }
  if(plant.p<ticks)plant.p++;
  if(plant.p===ticks&&!refineryDeliveryBlock(s,plant.product)){
-  if(output==='Gasoline')s.gas++;else s.stock[output]++;
+  if(output==='Gasoline'){
+   s.gas++;
+   if(s.mode===firstBuild.mode)s.firstGasolineProduced=true;
+  }else s.stock[output]++;
   plant.p=0;delete plant.product;
  }
 }
@@ -518,7 +567,7 @@ function productionBatch(s,tile){
   const storage=lumberOutputStorage(s,batch.output);
   return storage===batch.storage?batch:{...batch,storage};
  }
- return tile.k==='refinery'?refineryBatch(s,tile):
+ return tile.k==='refinery'?refineryBatch(tile):
   selectableBatches[tile.k]?.[tile.recipe]??storeBatches[tile.k];
 }
 // Read-only catalog views share the same tables as placement and production.
@@ -549,6 +598,7 @@ function productionStatus(s,i){
  const reportsBlock=isMine(tile.k)||['steelmill','milkbarn','refinery','oilpump','turbine','waterfacility','bakery','cakery','chocolate','candyshop','lumbermill'].includes(tile.k);
  const outputBlock=!finished?null:tile.k==='refinery'?refineryDeliveryBlock(s,output):
   staffed||reportsBlock?storageBlock(s,batch.storage):null;
+ if(tile.k==='waterfacility'&&tile.drumWood!==undefined)materials.push({name:'Wood',required:1,count:tile.p>0?1:tile.drumWood});
  const missing=materials.some(({count,required})=>count<required);
  const blockedDoor=['milkbarn','lumbermill'].includes(tile.k)&&finished&&staffed&&!doorAccess(s,[i]).length;
  const block=reportsBlock&&finished?(outputBlock??(blockedDoor?names[tile.k][0]+' door blocked. Clear the entrance or rotate the building.':null)):
@@ -615,12 +665,25 @@ function needsCropWater(s,i){
 }
 function dryCropPlots(s){return s.tiles.flatMap((_,i)=>needsCropWater(s,i)?[i]:[]);}
 function wheatMeshKey(s,i){const field=s.tiles[i];return field.ready?'wheat':field.p*2>=wheatGrowTime()?'wheatGrowing':'wheatYoung'}
+// Local operating costs, separate from the historical Classic data.
+const wageInterval=600;
+const wageRates=Object.freeze({house:50,lumberjack:75,logger:100,workerhouse:100,rancherhouse:75,mill:100});
+function payrollStatus(s){
+ if(s.mode===firstBuild.mode||s.mode===millAtTheBend.mode)return null;
+ let workers=0,cost=0;
+ for(const tile of s.tiles){
+  const rate=wageRates[tile.k];
+  if(!rate)continue;
+  workers++;cost+=rate;
+ }
+ return {workers,cost,remaining:wageInterval-s.t%wageInterval};
+}
 function tick(s){
  s.t++;
  const finishedMills=new Set();
  const staffed={industrial:hasDeliveryHome(s,'industrial'),rancher:hasDeliveryHome(s,'rancher')};
  s.tiles.forEach((a,i)=>{
-  if(a.k===siteKind){if(a.wood===firstBuild.wood&&a.p<firstBuild.ticks)a.p++;}
+  if(a.k===siteKind){const plan=constructionPlan(siteTarget(a));if(a.wood===plan.wood&&a.p<plan.ticks)a.p++;}
   else if(isCrop(a.k)||isWoodCrop(a.k)){
    if(a.k===orchardProfile.kind&&!orchardGrowing(s))return;
    const [,seconds]=cropData(a.k);
@@ -629,6 +692,10 @@ function tick(s){
   }else if(a.k==='forest'&&a.stump){
    if(++a.p>=woodGrowthTime(a.k)){delete a.stump;a.p=0;}
   }else if(a.k==='refinery')refine(s,a,i);
+  else if(a.k==='waterfacility'&&a.drumWood!==undefined){
+   if(a.p===0){if(a.drumWood===0)return;a.drumWood=0;}
+   runStoreBatch(s,a,storeBatches.waterfacility,staffed.industrial);
+  }
   else{
    const batch=productionBatch(s,a);
    if(!batch)return;
@@ -641,11 +708,16 @@ function tick(s){
   }
  });
  for(const w of reconcileRole(s,'farmer'))farmhand(s,w);
- for(const role of forestryRoles)for(const w of reconcileRole(s,role))workForestry(s,w,role);
+ const sites=forestrySites(s), drumPlots=forestryDrumPlots(s);
+ for(const role of forestryRoles)for(const w of reconcileRole(s,role))workForestry(s,w,role,sites,drumPlots);
  for(const role of Object.keys(deliveryRoles))for(const w of reconcileRole(s,role))workDelivery(s,role,w);
  if(s.mode===firstBuild.mode)for(const w of reconcileRole(s,'builder'))workBuilder(s,w);
  workMiller(s,finishedMills);
  settleShipment(s);
+ if(s.t%wageInterval===0){
+  const payroll=payrollStatus(s);
+  if(payroll)s.cash=Math.max(0,s.cash-payroll.cost);
+ }
 }
 // Local route choices, independent of World Map and Classic pricing.
 const tradeRoutes=Object.freeze({
@@ -725,11 +797,12 @@ function settleShipment(s){
   if(s.orchardCharter==='locked'&&s.townLevel===3&&trip.good==='Blue Steel')s.orchardCharter='eligible';
  }
  if(isTownProgression(s)){
-  if(s.townLevel===1&&trip.good==='Flour')s.townLevel=2;
-  else if(s.townLevel===2&&(trip.good==='Cotton Yarn'||trip.good==='Eggs'))s.townLevel=3;
+  const milestone=townMilestones[s.townLevel-1];
+  if(milestone?.goods.includes(trip.good)&&s.stars>=milestone.stars)s.townLevel++;
  }
 }
 function validShipment(s){
+ if(s.firstGasolineProduced!==undefined&&(s.firstGasolineProduced!==true||s.mode!==firstBuild.mode))return false;
  if(Object.hasOwn(s,'emergencyFuelClaimed')&&(s.emergencyFuelClaimed!==true||s.mode!==firstBuild.mode))return false;
  // A legacy shipment total (or cargo in transit) does not prove a Flour delivery.
  if(s.firstFlourShipment!==undefined&&
@@ -911,8 +984,8 @@ function validCandy(tile,version){
  const recipe=version<19||tile.recipe===undefined?defaultCandyRecipe:tile.recipe;
  return typeof recipe==='string'&&Object.hasOwn(candyRecipes,recipe)&&tile.p<=candyRecipes[recipe].ticks;
 }
-function valid(s,version=SAVE_VERSION){const num=n=>Number.isSafeInteger(n)&&n>=0;return s?.v===version&&validTownProgression(s)&&num(s.farmer?.i)&&s.farmer.i<N*N&&validWoodcutter(s)&&validDeliveryWorkers(s)&&validSteelStats(s)&&(s.farmer.load===null||s.farmer.load==='Water'||cropGoods.has(s.farmer.load))&&num(s.farmer.delay)&&[s.t,s.cash,s.stars,s.gas,s.shipments,...(version>=19?additiveStock.map(good=>s.stock?.[good]):[]),...['Wheat','Wood','Flour','Cotton','Cotton Yarn','Pumpkin','Pumpkin Pie','Energy','Crude Oil','Water Drum','Petroleum','Lumber','Oak Wood','Oak Barrel','Chardonnay Grapes','Chardonnay','Cabernet Grapes','Cabernet Sauvignon','Pinot Noir Grapes','Pinot Noir','Silica','Wine Bottle','Sugarcane','Sugar','Peppermint','Candy Canes','Brine','Salt','Feed','Eggs'].map(k=>s.stock?.[k])].every(num)&&Array.isArray(s.tiles)&&s.tiles.length===N*N&&s.tiles.every(a=>a&&Object.hasOwn(names,a.k)&&num(a.p)&&(a.turn===undefined||(rotatableBuildings.has(a.k)&&num(a.turn)&&a.turn<4))&&(!(isWoodCrop(a.k)||Object.hasOwn(laterCrops,a.k))||a.ready===undefined||typeof a.ready==='boolean')&&(version<19||!Object.hasOwn(laterCrops,a.k)||a.p<cropData(a.k)[1])&&validHarvestPlot(a,s.t)&&(a.irrigation===undefined||(Object.hasOwn(irrigatedCrops,a.k)&&num(a.irrigation)&&a.irrigation<=irrigatedCrops[a.k]))&&(a.k==='mill'?validWindMill(a):a.windTicks===undefined)&&(a.k!=='winery'||(typeof a.recipe==='string'&&Object.hasOwn(wineryRecipes,a.recipe)&&a.p<=wineryRecipes[a.recipe].ticks))&&(a.k!=='lumbermill'||(typeof a.recipe==='string'&&Object.hasOwn(lumberRecipes,a.recipe)&&a.p<=lumberRecipes[a.recipe].ticks))&&(a.k!=='fabric'||validFabric(a))&&(a.k!=='steelmill'||validSteel(a))&&(!isMine(a.k)||validMine(a))&&(version<19||a.k!=='bakery'||validBakery(a))&&(a.k!=='cakery'||validCakery(a))&&(a.k!=='refinery'||validRefinery(a))&&(version<19||a.k!=='chocolate'||validChocolate(a))&&(a.k!=='candyshop'||validCandy(a,version))&&(!Object.hasOwn(storeBatches,a.k)||a.p<=storeBatches[a.k].ticks))&&validConstruction(s)&&validFirstFlourOrder(s)&&validMiller(s)&&validFleet(s)&&validOrchard(s)&&validShipment(s);}
-if(typeof module!=='undefined')module.exports={orchardProfile,freshOrchardProgression,shipmentQuote,orchardPlacementCost,orchardGrowing,millAtTheBend,townProgression,townProgressionStatus,freshTownProgression,townBuildLevel,N,names,workerInside,price,fresh,firstBuild,freshFirstBuild,siteKind,constructionStatus,builderStatus,cancelConstruction,constructionCancelBlock,finishConstruction,tick,sell,tradeRoutes,tradeFuelStatus,cashReserveStatus,edgeDepot,shipmentBlock,dispatchShipment,shipmentStatus,near,water,wheatWater,waterPumpStatus,saltFieldStatus,irrigatedCropStatus,wheatFieldStatus,wheatGrowTime,wheatMeshKey,storageLimits,storageUsage,storageContents,storageFlushPlan,flushStorage,storageBlock,productionStatus,nuclearPowerSupply,farmIdlePlots,windMillPlacement,windMillTiming,windMillRecipePreview,millerWorkers,farmWorkers,workerPose,doorAccess,buildRequirements,guideCrop,guideBatches,requestMilling,millingRequestBlock,startFirstFlourOrder,stopFirstFlourOrder,canClaimEmergencyFuel,emergencyFuelCheckpoint,deliveryWorkerStatus,forestryWorkerStatus,farmerWorkerStatus,woodHarvestBlock,woodDeliveryBlock,setForestHarvest,woodGrowthTime,treeRegrowth,build,buildBlock,rotatableBuildings,rotateBlock,rotateBuilding,removalRefund,plotRemovalRefund,removalBlock,removeBuilding,setWindMillRecipe,setMillRecipe,setWineryRecipe,setFabricRecipe,bakeryRecipes,setBakeryRecipe,cakeryRecipes,setCakeryRecipe,defaultChocolateRecipe,chocolateRecipes,setChocolateRecipe,defaultCandyRecipe,candyRecipes,setCandyRecipe,setSteelRecipe,isMine,mineRecipes,defaultMineRecipe,setMineRecipe,setRefineryMode,steelCraftStats,migrate,valid};
+function valid(s,version=SAVE_VERSION){const num=n=>Number.isSafeInteger(n)&&n>=0;return s?.v===version&&validTownProgression(s)&&num(s.farmer?.i)&&s.farmer.i<N*N&&validWoodcutter(s)&&validDeliveryWorkers(s)&&validSteelStats(s)&&(s.farmer.load===null||s.farmer.load==='Water'||cropGoods.has(s.farmer.load))&&num(s.farmer.delay)&&[s.t,s.cash,s.stars,s.gas,s.shipments,...(version>=19?additiveStock.map(good=>s.stock?.[good]):[]),...['Wheat','Wood','Flour','Cotton','Cotton Yarn','Pumpkin','Pumpkin Pie','Energy','Crude Oil','Water Drum','Petroleum','Lumber','Oak Wood','Oak Barrel','Chardonnay Grapes','Chardonnay','Cabernet Grapes','Cabernet Sauvignon','Pinot Noir Grapes','Pinot Noir','Silica','Wine Bottle','Sugarcane','Sugar','Peppermint','Candy Canes','Brine','Salt','Feed','Eggs'].map(k=>s.stock?.[k])].every(num)&&Array.isArray(s.tiles)&&s.tiles.length===N*N&&s.tiles.every(a=>a&&Object.hasOwn(names,a.k)&&num(a.p)&&(a.turn===undefined||(rotatableBuildings.has(a.k)&&num(a.turn)&&a.turn<4))&&(!(isWoodCrop(a.k)||Object.hasOwn(laterCrops,a.k))||a.ready===undefined||typeof a.ready==='boolean')&&(version<19||!Object.hasOwn(laterCrops,a.k)||a.p<cropData(a.k)[1])&&validHarvestPlot(a,s.t)&&(a.irrigation===undefined||(Object.hasOwn(irrigatedCrops,a.k)&&num(a.irrigation)&&a.irrigation<=irrigatedCrops[a.k]))&&(a.k==='mill'?validWindMill(a):a.windTicks===undefined&&a.nextRecipe===undefined)&&(a.k!=='winery'||(typeof a.recipe==='string'&&Object.hasOwn(wineryRecipes,a.recipe)&&a.p<=wineryRecipes[a.recipe].ticks))&&(a.k!=='lumbermill'||(typeof a.recipe==='string'&&Object.hasOwn(lumberRecipes,a.recipe)&&a.p<=lumberRecipes[a.recipe].ticks))&&(a.k!=='fabric'||validFabric(a))&&(a.k!=='steelmill'||validSteel(a))&&(!isMine(a.k)||validMine(a))&&(version<19||a.k!=='bakery'||validBakery(a))&&(a.k!=='cakery'||validCakery(a))&&(a.k!=='refinery'||validRefinery(a))&&(a.drumWood===undefined||a.k==='waterfacility'&&[0,1].includes(a.drumWood)&&(a.p===0||a.drumWood===0))&&(version<19||a.k!=='chocolate'||validChocolate(a))&&(a.k!=='candyshop'||validCandy(a,version))&&(!Object.hasOwn(storeBatches,a.k)||a.p<=storeBatches[a.k].ticks))&&validConstruction(s)&&validFirstFlourOrder(s)&&validMiller(s)&&validFleet(s)&&validOrchard(s)&&validShipment(s);}
+if(typeof module!=='undefined')module.exports={payrollStatus,orchardProfile,freshOrchardProgression,shipmentQuote,orchardPlacementCost,orchardGrowing,millAtTheBend,townProgression,townProgressionStatus,townLevelProgress,freshTownProgression,townBuildLevel,N,names,workerInside,price,fresh,constructionPlan,startConstruction,siteTarget,siteCost,firstBuild,freshFirstBuild,siteKind,constructionStatus,builderStatus,cancelConstruction,constructionCancelBlock,finishConstruction,tick,sell,tradeRoutes,tradeFuelStatus,cashReserveStatus,edgeDepot,shipmentBlock,dispatchShipment,shipmentStatus,near,water,wheatWater,waterPumpStatus,saltFieldStatus,irrigatedCropStatus,wheatFieldStatus,wheatGrowTime,wheatMeshKey,storageLimits,storageUsage,storageContents,storageFlushPlan,flushStorage,storageBlock,productionStatus,nuclearPowerSupply,farmIdlePlots,windMillPlacement,windMillTiming,windMillRecipePreview,millerWorkers,farmWorkers,workerPose,doorAccess,buildRequirements,guideCrop,guideBatches,requestMilling,canClaimEmergencyFuel,emergencyFuelCheckpoint,deliveryWorkerStatus,forestryWorkerStatus,farmerWorkerStatus,woodHarvestBlock,woodDeliveryBlock,setForestHarvest,woodGrowthTime,treeRegrowth,build,buildBlock,rotatableBuildings,rotateBlock,rotateBuilding,removalRefund,plotRemovalRefund,removalBlock,removeBuilding,setWindMillRecipe,setMillRecipe,setWineryRecipe,setFabricRecipe,bakeryRecipes,setBakeryRecipe,cakeryRecipes,setCakeryRecipe,defaultChocolateRecipe,chocolateRecipes,setChocolateRecipe,defaultCandyRecipe,candyRecipes,setCandyRecipe,setSteelRecipe,isMine,mineRecipes,defaultMineRecipe,setMineRecipe,setRefineryMode,refineryRecipe,steelCraftStats,migrate,valid};
 
 // All workers share weighted Dijkstra; road steps cost 1, meadow steps cost 2.
 function route(s,start,goals,canWalk=walkable,preference){
@@ -1066,7 +1139,7 @@ function validFleet(s){
    if(!Number.isSafeInteger(w.id)||w.id<1||w.id>s.workerSerial||ids.has(w.id)||!Number.isInteger(w.i)||w.i<0||w.i>=N*N||![0,1].includes(w.delay)||
     !(canWalk(s.tiles[w.i]?.k)||workerInside(s,w,home)||validWorkerVisit(s,w,canWalk))||!validRoleLoad(key,w.load)||
     key==='builder'&&s.mode!==firstBuild.mode)return false;
-   if(key==='builder'&&(w.returning!==undefined&&(w.returning!==true||w.load!=='Wood')||w.load==='Wood'&&!w.returning&&!s.tiles.some(t=>t.k===siteKind&&t.wood<firstBuild.wood)))return false;
+   if(key==='builder'&&(w.returning!==undefined&&(w.returning!==true||w.load!=='Wood')||w.load==='Wood'&&!w.returning&&!s.tiles.some(t=>t.k===siteKind&&t.target===undefined&&t.wood<firstBuild.wood)))return false;
    ids.add(w.id);
   }else if(w.id!==undefined)return false;
   if(w.home!==undefined){
@@ -1091,10 +1164,19 @@ function builderPickup(s,start,site,sheds){
 function constructionStatus(s,i){
  const tile=s.tiles[i];
  if(tile?.k!==siteKind)return null;
- const {wood,p}=tile,{wood:required,ticks}=firstBuild;
+ const {wood,p}=tile,kind=siteTarget(tile),{wood:required,ticks}=constructionPlan(kind);
  const phase=p===ticks?'built':wood===required?'building':'supply';
  let block=null;
- if(phase==='supply'){
+ if(phase==='supply'&&tile.target!==undefined){
+  const targets=access(s,[i],forestryWalkable);
+  const crews=forestryRoles.flatMap(role=>builderStops(s,staffHomes[role]));
+  const carriers=forestryRoles.flatMap(role=>roleWorkers(s,role)).filter(w=>w.load==='Wood');
+  const reachable=carriers.some(w=>route(s,w.visit?.from??w.i,targets,forestryWalkable));
+  if(!reachable){
+   if(!crews.length)block='Build a Lumberjack House or The Logger House.';
+   else if(!doorAccess(s,crews,forestryWalkable).some(j=>route(s,j,targets,forestryWalkable)))block='No path to the construction site.';
+  }
+ }else if(phase==='supply'){
   const targets=access(s,[i]),homes=builderStops(s,'builderhouse');
   const plots=forestryPlots(s),sheds=doorAccess(s,plots);
   const job=j=>builderPickup(s,j,targets,sheds);
@@ -1109,7 +1191,7 @@ function constructionStatus(s,i){
   else if(!s.stock.Wood)block='Waiting for Wood in '+forestryStorageLabel(s)+'.';
   else if(!working&&!homes.some(h=>workExit(s,h,job)!==undefined))block=hasLumberYard(s)?'No path between the Builder, forestry storage and site.':'No path between the Builder, Wood Shed and site.';
  }
- return {output:'Wind Mill',phase,block,materials:[{name:'Wood',count:wood,required}],elapsed:p,ticks};
+ return {output:names[kind][0],phase,block,materials:required?[{name:'Wood',count:wood,required}]:[],elapsed:p,ticks};
 }
 function builderStatus(s,i){
  const w=roleWorkers(s,'builder').find(w=>w.home===i)??(s.builder?.i===i?s.builder:null);
@@ -1120,29 +1202,40 @@ function builderStatus(s,i){
 }
 function constructionCancelBlock(s,i){
  if(s.tiles[i]?.k!==siteKind)return 'This plot is not a construction site.';
- if(!Number.isSafeInteger(s.cash+price.mill))return 'The refund would exceed the cash limit.';
+ if(!Number.isSafeInteger(s.cash+siteCost(s,s.tiles[i])))return 'The refund would exceed the cash limit.';
  return null;
 }
 function cancelConstruction(s,i){
  if(constructionCancelBlock(s,i))return false;
- s.tiles[i]={k:'grass',p:0};
- s.cash+=price.mill;
- for(const w of roleWorkers(s,'builder'))if(w.load)w.returning=true;
+ const tile=s.tiles[i];
+ s.cash+=siteCost(s,tile);
+ s.tiles[i]={k:tile.upgrade?'road':'grass',p:0,...(tile.clearedStump?{stump:true}:{})};
+ if(tile.target===undefined)for(const w of roleWorkers(s,'builder'))if(w.load)w.returning=true;
  return true;
 }
 function finishConstruction(s,i){
  const tile=s.tiles[i];
- if(tile?.k!==siteKind||tile.wood!==firstBuild.wood||tile.p!==firstBuild.ticks)return false;
- s.tiles[i]={k:'mill',p:0,recipe:'Flour'};
+ if(tile?.k!==siteKind)return false;
+ const kind=siteTarget(tile),plan=constructionPlan(kind);
+ if(tile.wood!==plan.wood||tile.p!==plan.ticks)return false;
+ installBuilding(s,i,kind);
+ if(kind==='waterfacility')s.tiles[i].drumWood=0;
  return true;
 }
 function validConstruction(s){
  if(!Array.isArray(s.tiles))return false;
- const sites=s.tiles.filter(t=>t?.k===siteKind);
- if(s.mode===millAtTheBend.mode)return s.v===SAVE_VERSION&&!sites.length&&s.builder===undefined;
- if(s.mode===undefined||isTownProgression(s))return !sites.length&&s.builder===undefined;
- if(s.mode!==firstBuild.mode||sites.length>1)return false;
- const site=sites[0],w=s.builder;
+ const sites=s.tiles.filter(t=>t?.k===siteKind),legacy=sites.filter(t=>t.target===undefined);
+ for(const tile of sites){
+  const k=siteTarget(tile),plan=constructionPlan(k);
+  if(!plan||!Number.isInteger(tile.wood)||tile.wood<0||tile.wood>plan.wood||tile.p>plan.ticks||tile.p>0&&tile.wood!==plan.wood||
+    tile.recipe!==undefined||tile.upgrade!==undefined&&(tile.upgrade!==true||k!=='paved')||tile.clearedStump!==undefined&&tile.clearedStump!==true)return false;
+  if(k===orchardProfile.kind&&(s.mode!==orchardProfile.mode||!['eligible','active'].includes(s.orchardCharter)))return false;
+  if(k==='depot'&&!isEdgePlot(s.tiles.indexOf(tile)))return false;
+ }
+ for(const unique of ['depot',orchardProfile.kind])if(sites.some(t=>siteTarget(t)===unique)&&s.tiles.filter(t=>t?.k===unique||t?.k===siteKind&&siteTarget(t)===unique).length>1)return false;
+ if(s.mode!==firstBuild.mode)return !legacy.length&&s.builder===undefined;
+ if(legacy.length>1)return false;
+ const site=legacy[0],w=s.builder;
  if(site&&(!Number.isInteger(site.wood)||site.wood<0||site.wood>firstBuild.wood||
   !Number.isInteger(site.p)||site.p<0||site.p>firstBuild.ticks||site.p>0&&site.wood!==firstBuild.wood||site.recipe!==undefined))return false;
  if(w===undefined)return true;
@@ -1154,7 +1247,7 @@ function validConstruction(s){
 function workBuilder(s,w){
  if(w.visit){workerExitStep(s,w);return;}
  if(w.delay){w.delay--;return;}
- const site=s.tiles.findIndex(t=>t.k===siteKind&&t.wood<firstBuild.wood);
+ const site=s.tiles.findIndex(t=>t.k===siteKind&&t.target===undefined&&t.wood<firstBuild.wood);
  const sheds=forestryPlots(s),stops=doorAccess(s,sheds);
  if(w.load){
   const returning=w.returning||site<0;
@@ -1179,7 +1272,7 @@ function workBuilder(s,w){
  if(path.length)stepWorker(s,w,path[0]);
  else interactAtDoor(s,w,sheds,()=>{s.stock.Wood--;w.load='Wood';});
 }
-// One trip carries one full ingredient from shared stock. First Build keeps its manual Miller.
+// First Build keeps its shared Miller and single-unit trips.
 const millSources={Wheat:'silo',Wood:'woodshed',Sugarcane:'silo',Brine:'silo'};
 function usesMiller(s){return s.mode===undefined||s.mode===firstBuild.mode||isTownProgression(s)||s.mode===millAtTheBend.mode;}
 function millerWorkers(s){
@@ -1201,7 +1294,6 @@ function windMillRecipePreview(s,i,product){
 function millingRequestBlock(s,i){
  if(!Number.isInteger(i)||s.tiles[i]?.k!=='mill')return 'Select a Wind Mill.';
  if(s.mode!==firstBuild.mode)return 'This Wind Mill starts batches automatically.';
- if(s.firstFlourOrder!==undefined&&s.firstFlourOrder!==i)return 'Finish or stop the guide’s Flour order before using another Wind Mill.';
  if(s.tiles[i].p>0)return 'Finish the current batch before starting another.';
  if(s.miller?.target===i)return 'The Miller is already supplying this batch.';
  if(s.miller?.target!==undefined)return 'The Miller is supplying another Wind Mill.';
@@ -1212,18 +1304,8 @@ function validFirstFlourOrder(s){
  const i=s.firstFlourOrder;
  return s.mode===firstBuild.mode&&!s.firstFlourShipment&&Number.isInteger(i)&&s.tiles[i]?.k==='mill'&&s.tiles[i].recipe==='Flour';
 }
-function startFirstFlourOrder(s,i){
- if(s.firstFlourOrder!==undefined||s.firstFlourShipment||s.stock.Flour>=R.lot||!requestMilling(s,i,'Flour'))return false;
- s.firstFlourOrder=i;
- return true;
-}
-function stopFirstFlourOrder(s){
- if(s.firstFlourOrder===undefined)return false;
- delete s.firstFlourOrder;
- return true;
-}
 function requestMilling(s,i,product){
- if((s.firstFlourOrder===i&&product!=='Flour')||millingRequestBlock(s,i)||typeof product!=='string'||!Object.hasOwn(windMillRecipes,product))return false;
+ if(millingRequestBlock(s,i)||typeof product!=='string'||!Object.hasOwn(windMillRecipes,product))return false;
  const w=s.miller??={i,delay:0,load:null};
  s.tiles[i].recipe=product;
  w.target=i;
@@ -1299,18 +1381,29 @@ function millingStatus(s,i,{inputs,output,storage}){
   const plan=millSupplyPlan(s,w);
   return {...status,phase:'mill-supply',block:plan.block,carrying:w.load,nextInput:plan.good,supplied:!!plan.complete,...(plan.returning?{returning:true}:{})};
  }
- if(manual)return {...status,phase:'mill-idle'};
+ if(manual){
+  const block=s.miller?.target!==undefined?'The Miller is supplying another Wind Mill.':autoMillPlan(s,i,s.miller,null).block;
+  return {...status,phase:block?'idle':'ready',...(block?{block}:null)};
+ }
  const resident=millerWorkers(s).find(w=>w.home===i);
  const block=autoMillPlan(s,i,resident,millReservedInputs(s)).block;
  return {...status,phase:block?'idle':'ready',...(block?{block}:null)};
 }
 function workMiller(s,finishedMills){
  if(!usesMiller(s))return;
+ for(const [i,tile] of s.tiles.entries()){
+  if(tile.k!=='mill'||!tile.nextRecipe||tile.p!==0||millerAt(s,i))continue;
+  tile.recipe=tile.nextRecipe;delete tile.nextRecipe;
+ }
  if(s.mode===firstBuild.mode){
-  const order=s.firstFlourOrder;
-  if(order!==undefined){
-   if(s.stock.Flour>=R.lot)stopFirstFlourOrder(s);
-   else if(!finishedMills.has(order))requestMilling(s,order,'Flour');
+  delete s.firstFlourOrder; // Only the old one-lot automation flag, never the active batch.
+  if(s.miller?.target===undefined&&!s.miller?.visit){
+   for(const [i,tile] of s.tiles.entries()){
+    if(tile.k!=='mill'||finishedMills.has(i)||
+       millingRequestBlock(s,i)||autoMillPlan(s,i,s.miller,null).block)continue;
+    requestMilling(s,i,tile.recipe);
+    break;
+   }
   }
   if(s.miller)workMillSupply(s,s.miller);
   return;
@@ -1613,14 +1706,41 @@ function forestryWorkerStatus(s,role,plot){
  if(!waiting)return 'Walking to a tree to harvest.';
  return (route(s,start,job.homes,forestryWalkable)?'Heading home':'Waiting away from home')+' · '+waiting;
 }
-function workForestry(s,w,role){
+function forestrySites(s){
+ return s.tiles.flatMap((tile,i)=>tile.k===siteKind&&tile.target!==undefined&&tile.wood<constructionPlan(tile.target).wood?[i]:[]);
+}
+function constructionDelivery(s,start,sites){
+ const paths=new Map();
+ for(const i of sites)for(const j of access(s,[i],forestryWalkable))if(!paths.has(j))paths.set(j,i);
+ const path=route(s,start,[...paths.keys()],forestryWalkable);
+ return path?{path,site:paths.get(path.at(-1)??start)}:null;
+}
+function forestryDrumPlots(s){return s.tiles.flatMap((tile,i)=>tile.k==='waterfacility'&&tile.p===0&&tile.drumWood===0?[i]:[]);}
+function workForestry(s,w,role,sites,drumPlots){
  const kind=staffHomes[role], fast=role==='logger';
  if(w.visit){workerExitStep(s,w,fast,forestryWalkable);return;}
  if(w.delay){w.delay--;return;}
+ const waitingSites=sites.filter(i=>s.tiles[i].wood<constructionPlan(s.tiles[i].target).wood);
+ const waitingDrums=drumPlots.filter(i=>s.tiles[i].drumWood===0);
+ if(w.load==='Wood'&&(waitingSites.length||waitingDrums.length)){
+  const delivery=constructionDelivery(s,w.i,waitingSites)??constructionDelivery(s,w.i,waitingDrums);
+  if(delivery){
+   if(delivery.path.length)stepWorker(s,w,delivery.path[0],fast);
+   else{const tile=s.tiles[delivery.site];if(tile.k===siteKind)tile.wood++;else tile.drumWood=1;w.load=null;}
+   return;
+  }
+ }
  const blocked=storageBlock(s,forestryStorageKind(s),{worker:w});
- if(blocked){if(!w.load)returnHome(s,w,kind,fast,forestryWalkable);return;}
  const job=woodAccess(s,undefined,w.home);
+ // Workers can harvest directly for construction even without a free shed slot.
+ const direct=start=>{
+  const targets=[...waitingSites,...waitingDrums];
+  if(!targets.length||!route(s,start,job.homes,forestryWalkable)||!constructionDelivery(s,start,targets))return null;
+  return nextHarvest(s,start,job.marked,forestryWalkable)??nextHarvest(s,start,job.ripe.filter(i=>s.tiles[i].k!=='oakfarm'),forestryWalkable);
+ };
+ const choose=start=>(!blocked&&woodPickup(s,start,job))||direct(start);
  if(w.load){
+  if(blocked)return;
   const path=woodDeliveryRoute(s,w.i,job.sheds);
   if(path?.length)stepWorker(s,w,path[0],fast);
   else if(path)interactAtDoor(s,w,forestryPlots(s),()=>{s.stock[w.load]++;w.load=null;},forestryWalkable);
@@ -1628,10 +1748,10 @@ function workForestry(s,w,role){
  }
  if(w.home===undefined)return; // A removed home can finish a carried delivery, not start a new one.
  if(workerInside(s,w,kind)){
-  if(workExit(s,w.i,i=>woodPickup(s,i,job),forestryWalkable)!==undefined)workerExitStep(s,w,fast,forestryWalkable);
+  if(workExit(s,w.i,choose,forestryWalkable)!==undefined)workerExitStep(s,w,fast,forestryWalkable);
   return;
  }
- const pickup=woodPickup(s,w.i,job);
+ const pickup=choose(w.i);
  if(!pickup){returnHome(s,w,kind,fast,forestryWalkable);return;}
  if(pickup.path.length){stepWorker(s,w,pickup.path[0],fast);return;}
  const {field}=pickup,tile=s.tiles[field];

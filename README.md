@@ -6,4 +6,4 @@ A free browser playtest by AnariStudio. This repository contains the standalone 
 - [Start the First Build tutorial](https://mahdi7ab.github.io/rillbarrow-playtest/?scene=first-build)
 - [Try Town Progression](https://mahdi7ab.github.io/rillbarrow-playtest/?scene=town-progression)
 
-Progress is saved in this browser on this site. No account or purchase is required. When reporting an issue, include the browser, device type, scenario and steps to reproduce. Do not include personal information or save files in a public issue.
+Progress is saved in this browser on this site. No account is required. This public build has no ads, purchases, or test store. When reporting an issue, include the browser, device type, scenario and steps to reproduce. Do not include personal information or save files in a public issue.

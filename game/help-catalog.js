@@ -11,7 +11,7 @@ const FarmHelp=((sim,shop,classic)=>{
   well:'A Farmer collects one bucket at a time for Wheat, Cocoa and Strawberries. The Well does not supply the Water Facility.',
   windpump:'A Farmer can collect a crop bucket here just like at a Well. It does not water fields passively or supply the Water Facility.',
   waterpump:'Passively waters Wheat, Cocoa and Strawberries on the surrounding eight plots, including diagonals, while the pump shares an edge with a Pond. It does not supply the Water Facility.',
-  waterfacility:'The Water Facility makes Water Drums without a water source. It does not use Well or Wind Pump buckets or passive water from a Water Pump.',
+  waterfacility:'The Water Facility makes Water Drums without a water source. It does not use Well or Wind Pump buckets or passive water from a Water Pump. Newly opened facilities need one Wood delivered by a forestry worker per drum.',
   turbine:'The Wind Turbine makes one Energy per fixed cycle. There is no wind modifier: nearby buildings, including edge-adjacent or diagonal Wind Mills, do not change the cycle time.',
   road:'Connect work sites and storage. Workers usually cross roads faster than meadow.',
   paved:'Supports buildings that require paved access, such as a Refinery or Shallow Mine.',
@@ -48,7 +48,7 @@ const FarmHelp=((sim,shop,classic)=>{
   well:'Фермер берёт по одному ведру для пшеницы, какао и клубники. Станцию розлива колодец не питает.',
   windpump:'Фермер берёт здесь ведро воды, как из колодца. Пассивного полива и подачи воды на станцию розлива нет.',
   waterpump:'Если насос граничит с прудом, он поливает пшеницу, какао и клубнику на восьми соседних участках. Станцию розлива не питает.',
-  waterfacility:'Производит бочки воды без источника воды: вёдра и пассивный полив не нужны.',
+  waterfacility:'Производит бочки воды без источника воды: вёдра и пассивный полив не нужны. Для каждой бочки на новой станции лесоруб приносит одну древесину.',
   turbine:'Производит одну единицу энергии за цикл. Соседние мельницы не влияют на длительность цикла.',
   road:'Соединяет постройки и хранилища. По дороге рабочие обычно идут быстрее, чем по лугу.',
   paved:'Нужна для зданий, требующих асфальта, например НПЗ или неглубокой шахты.',
@@ -75,8 +75,8 @@ const FarmHelp=((sim,shop,classic)=>{
  };
  const russianSections={
   "Rillbarrow trade routes":"Торговые маршруты Риллбарроу",
-  "{route}: {time} farm s round trip, {fuel} Gasoline":"{route}: {time} с игрового времени на рейс, бензин: {fuel} ед.",
-  "Both routes pay the same for {lot} units of the same good. Only one truck can be out at a time.":"За {lot} ед. одного и того же товара платят одинаково на обоих маршрутах. Одновременно возможен только один рейс.",
+  "{route}: {time} seconds per round trip · Fuel: {fuel}":"{route}: {time} с игрового времени на рейс, бензин: {fuel} ед.",
+  "Both routes pay the same for {lot} units of the same product. You can send one shipment at a time.":"За {lot} ед. одного и того же товара платят одинаково на обоих маршрутах. Одновременно возможен только один рейс.",
   "This farm starts with a ripe Chardonnay vine and a ripe oak, not a stockpile of grapes or barrels.":"В начале на ферме уже созрели одна лоза Шардоне и один дуб, но запасов винограда и бочек нет.",
   "Farmers bring grapes to the Silo. Forestry workers haul Oak Wood to shared forestry storage; the Lumber Mill turns it into Oak Barrels for the Warehouse.":"Фермеры несут виноград в элеватор, а лесорубы — дубовую древесину в общее хранилище. Лесопилка делает из неё дубовые бочки для склада.",
   "The Winery turns grapes and barrels into wine for the Storehouse. No Glass Factory is needed. You can sell the starter Wheat while the first wine is in the works.":"Винодельня делает из винограда и бочек вино для кладовой. Стекольный завод не нужен. Пока готовится первое вино, можно продать начальный запас пшеницы."
@@ -91,10 +91,10 @@ const FarmHelp=((sim,shop,classic)=>{
   if(key==='depot')return {
    searchTerms:[tradeRoutes.market.name,tradeRoutes.junction.name],
    sections:[{heading:t('Rillbarrow trade routes'),lines:[
-    ...Object.values(tradeRoutes).map(({name,seconds,fuel})=>t('{route}: {time} farm s round trip, {fuel} Gasoline',{
+    ...Object.values(tradeRoutes).map(({name,seconds,fuel})=>t('{route}: {time} seconds per round trip · Fuel: {fuel}',{
      route:t(name),time:number(seconds),fuel:number(fuel)
     })),
-    t('Both routes pay the same for {lot} units of the same good. Only one truck can be out at a time.',{lot:number(classic.lot)})
+    t('Both routes pay the same for {lot} units of the same product. You can send one shipment at a time.',{lot:number(classic.lot)})
    ]}]
   };
   if(key==='winery')return {
@@ -116,7 +116,7 @@ const FarmHelp=((sim,shop,classic)=>{
    upgrade?'Выберите луг или грунтовую дорогу для улучшения.':'Выберите свободный участок луга.'];
   if(road||pond)buildSteps.push('Участок должен граничить по стороне '+[road==='paved'?'с асфальтовой дорогой':road==='any'?'с грунтовой или асфальтовой дорогой':null,pond?'с прудом':null].filter(Boolean).join(' и ')+'.');
   buildSteps.push('Откройте «Магазин → '+t(group)+'» и выберите «'+name(key,item.title)+'»'+(price[key]?' · $'+number(price[key]):' · Бесплатно')+'.');
-  if(firstMill)buildSteps.push('Строитель принесёт древесину: '+number(firstBuild.wood)+' ед. После доставки подождите '+number(firstBuild.ticks)+' с и нажмите «Завершить».');
+  if(firstMill)buildSteps.push('Строитель принесёт древесину: '+number(firstBuild.wood)+' ед. После доставки подождите '+number(firstBuild.ticks)+' с и нажмите «Открыть».');
   const work=[];
   if(russianNotes[key])work.push(russianNotes[key]);
   if(storageLimits[key])work.push('Добавляет места в общее хранилище: '+number(storageLimits[key])+'.');
@@ -124,10 +124,10 @@ const FarmHelp=((sim,shop,classic)=>{
    if(crop.water)work.push('Вода: '+number(crop.water)+' ед. из прудов, насоса или вёдер фермера.');
    work.push('Время роста: '+number(crop.ticks)+' с. '+(crop.forestry?'Лесоруб или заготовщик несёт ресурс «'+good(crop.output)+'» в сарай или на лесобазу.':'Фермер несёт урожай «'+good(crop.output)+'» в элеватор.')+' Нужны свободный проход и место в хранилище.');
   }
-  if(firstMill)work.push('Выберите «Производство → Произвести», чтобы заказать муку. Мельник принесёт сырьё из доступных хранилищ.');
+  if(firstMill)work.push('Выберите рецепт в меню производства. Мельница запускается автоматически, а мельник носит сырьё из доступных хранилищ по одной единице.');
   else if(recipes.length>1)work.push('Выберите здание и рецепт в меню производства или в сведениях об участке.');
   if(key==='mill'&&!firstMill)work.push('Мельник забирает сырьё у входов в хранилища. Соседние мельницы могут замедлить помол.');
-  if(key==='refinery')work.push('Автоматический режим делает бензин при наличии нефтепродуктов, иначе — нефтепродукты. Авиатопливо выбирается вручную и идёт на продажу, а не в бак грузовика.',
+  if(key==='refinery')work.push('Выберите нефтепродукты, чтобы переработать сырую нефть, затем бензин, чтобы заправить грузовик. Авиатопливо идёт на продажу, а не в бак грузовика.',
    'Сырая нефть, нефтепродукты и авиатопливо занимают общий запас. Для бензина нужно топливное хранилище, но он идёт в бак даже при заполненных запасах.',
    'Нефтепродукты и авиатопливо резервируют место в хранилище с учётом расхода сырья. Рецепт нельзя менять до доставки партии.',
    'Нефтяная качалка даёт сырую нефть, ветрогенератор — энергию, а станция розлива — бочки воды. Энергия и вода хранятся на складе.');
@@ -148,7 +148,7 @@ const FarmHelp=((sim,shop,classic)=>{
    upgrade?'Select empty meadow or a Dirt Road to upgrade.':'Select an empty meadow plot.'];
   if(road||pond)buildSteps.push('The plot must share an edge with '+[road==='paved'?'a Paved Road':road==='any'?'a Dirt Road or Paved Road':null,pond?'a Pond':null].filter(Boolean).join(' and ')+'.');
   buildSteps.push('Open Shop → '+group+' and choose '+names[key][0]+(price[key]?' · $'+money(price[key]):' · Free')+'.');
-  if(firstMill)buildSteps.push('A Builder from a Builder House brings '+firstBuild.wood+' Wood. Wait '+firstBuild.ticks+' farm seconds after delivery, then select Finish.');
+  if(firstMill)buildSteps.push('A Builder from a Builder House brings '+firstBuild.wood+' Wood. Wait '+firstBuild.ticks+' farm seconds after delivery, then select Open.');
   const work=[];
   if(notes[key])work.push(notes[key]);
   if(storageLimits[key])work.push('Adds '+storageLimits[key]+' slots to the shared storage pool.');
@@ -158,11 +158,11 @@ const FarmHelp=((sim,shop,classic)=>{
     'A Lumberjack or Logger brings '+crop.output+' to a reachable Wood Shed or Lumber Yard with space.':
     'A Farmer delivers '+crop.output+' to a reachable Silo with space.'));
   }
-  if(firstMill)work.push('Select Craft → Make to order Flour. A Miller collects the ingredients from reachable storage.');
+  if(firstMill)work.push('Select a recipe in Craft. The mill starts automatically; the Miller brings ingredients from reachable storage one at a time.');
   else if(recipes.length>1)work.push('Select the building and choose a recipe with Craft or in its plot details.');
   if(key==='mill'&&!firstMill)work.push('A Miller picks up ingredients at storage doors. Nearby Wind Mills can slow a batch.');
   if(key==='refinery')work.push(
-   'Auto selects Gasoline when you have any Petroleum, or Petroleum when you have none. Auto never makes Jet Fuel. Select Jet Fuel explicitly; it is trade cargo, not truck fuel.',
+   'Choose Petroleum to refine Crude Oil, then Gasoline to refuel the truck. Jet Fuel is trade cargo, not truck fuel.',
    'Crude Oil, Petroleum and Jet Fuel share the town-wide Fuel Storage pool. Gasoline needs a Fuel Storage building to be delivered, but goes straight to the truck fuel gauge even if the pool is full.',
    'Jet Fuel only starts if there is an unreserved slot after accounting for the Petroleum it will consume. Petroleum and Jet Fuel batches reserve a slot against Oil Pump deliveries. Once a batch starts, its recipe stays locked until delivery.',
    'Use an Oil Pump for Crude Oil, a Wind Turbine for Energy, and a Water Facility for Water Drums. Energy and Water Drums are stored in the Warehouse.');
@@ -172,7 +172,7 @@ const FarmHelp=((sim,shop,classic)=>{
    'With no Worker House, drums go directly into the Warehouse. Otherwise, an Industrial Worker carries them; keep the pickup and Warehouse entrances reachable.');
   if(['sandmine','glassfactory','steelmill','lumbermill','powerplant','nuclearpower','turbine','ironmine','shallowmine'].includes(key))
    work.push('When a Worker House is staffed, keep pickup and storage routes clear for the Industrial Worker.');
-  return {key,title:names[key][0],group,buildSteps,work,crop,recipes:firstMill?recipes.filter(batch=>batch.output==='Flour'):recipes,...localGuide(key,locale)};
+  return {key,title:names[key][0],group,buildSteps,work,crop,recipes,...localGuide(key,locale)};
  }
  function entries(mode,locale){return shop.keys().map(key=>entry(key,mode,locale)).sort((a,b)=>a.title.localeCompare(b.title,'en'));}
  function outputOf(item,good){return item.crop?.output===good||item.recipes.some(batch=>batch.output===good);}

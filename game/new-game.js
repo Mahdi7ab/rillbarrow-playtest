@@ -2,6 +2,8 @@
 (() => {
  const {t}=FarmI18n;
  const profile=$('#farm-profile'), opener=$('#open-new-game');
+ const standaloneOpener=$('#standalone-new-game');
+ let activeOpener=opener;
  const dialog=$('#new-game'), restart=$('#restart-game');
  const options=$('#new-game-starts'), status=$('#new-game-status');
  const createButton=$('#create-start'), continueButton=$('#continue-start');
@@ -45,13 +47,14 @@
    status.textContent=t('Could not save the new farm. No progress was changed.');
    return;
   }
-  navigateToStart(selected);
+  navigateToStart(selected,{restart:true});
  }
  FarmI18n.onChange(()=>{
   for(const {preset,title,detail} of choices){title.textContent=t(preset.title);detail.textContent=t(preset.detail);}
   if(dialog.open)update();
  });
- opener.addEventListener('click',()=>{
+ function open(event){
+  activeOpener=event.currentTarget;
   selected=startingFarm;
   const choice=choices.find(({preset})=>preset===selected);
   choice.radio.checked=true;
@@ -61,9 +64,11 @@
   }
   choice.radio.focus({preventScroll:true});
   choice.radio.closest('.start-option').scrollIntoView({block:'nearest'});
- });
+ }
+ opener.addEventListener('click',open);
+ standaloneOpener?.addEventListener('click',open);
  dialog.addEventListener('close',()=>{
-  (profile.open?opener:profile.querySelector('summary')).focus({preventScroll:true});
+  (profile.open?activeOpener:profile.querySelector('summary')).focus({preventScroll:true});
  });
  window.addEventListener('storage',event=>{
   if(dialog.open&&(event.key===selected.key||event.key===null))update();

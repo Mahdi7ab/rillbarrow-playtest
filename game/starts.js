@@ -113,7 +113,7 @@ const FarmStarts=(()=>{
   {id:'classic',title:'Classic Farm',detail:'Grow wheat, mill flour and sell your first shipment.',image:'mill.webp',key:'rillbarrow.classic.v1',create:sim.fresh,plot:tutorial.plot},
   {id:tutorial.mode,title:'First Build',detail:'Learn to build a Wind Mill, make Flour and send it to market.',image:'builderhouse.svg',key:'rillbarrow.first-build.v1',create:sim.freshFirstBuild,plot:tutorial.plot,mode:tutorial.mode},
   {id:'poultry',title:'Poultry Farm',detail:'Start with a Feed Mill, Chicken Coop and a Rancher to deliver Eggs.',image:'coop.webp',key:'rillbarrow.poultry.v1',create:poultry,plot:at(8,6)},
-  {id:'fuel-works',title:'Fuel Works',detail:'Start with an empty tank and a working refinery chain. Make your own Gasoline.',image:'refinery.webp',key:'rillbarrow.fuel-works.v1',create:fuelWorks,plot:at(12,4)},
+  {id:'fuel-works',title:'Fuel Works',detail:'Start with an empty tank. Make Petroleum, then select Gasoline.',image:'refinery.webp',key:'rillbarrow.fuel-works.v1',create:fuelWorks,plot:at(12,4)},
   {id:'forestry-camp',title:'Forestry Camp',detail:'Harvest wild and planted trees, store Wood in the Lumber Yard and mill Lumber for market.',image:'lumbermill.webp',key:'rillbarrow.forestry-camp.v1',create:forestryCamp,plot:forestryMill},
   {id:'vineyard-cellar',title:'Vineyard Cellar',detail:'Harvest Chardonnay grapes and oak, mill barrels and make wine for market.',image:'winery.webp',key:'rillbarrow.vineyard-cellar.v1',create:vineyardCellar,plot:vineyardWinery},
   {id:'textile-works',title:'Textile Works',detail:'Harvest Cotton, spin it into Cotton Yarn at the Fabric Plant and ship it to market.',image:'fabric.webp',key:'rillbarrow.textile-works.v1',create:textileWorks,plot:textilePlant},
@@ -123,17 +123,29 @@ const FarmStarts=(()=>{
   detail:'An optional one-shipment charter after Town Level 3.',image:'pomegranateorchard.svg',key:'rillbarrow.town-progression-orchard.v1',
   create:sim.freshOrchardProgression,plot:tutorial.plot});
  // Playable presets only. The standalone QA layouts are not registered starts or save slots.
- function requested(href,{development=false}={}){
+ function defaultGuidedEntry(href,portal){
+  return portal==='crazygames'&&!new URL(href).searchParams.has('scene');
+ }
+ function requested(href,{development=false,portal}={}){
+  if(defaultGuidedEntry(href,portal))return presets[1];
   const params=new URL(href).searchParams;
   const scenes=params.getAll('scene');
   const [scene]=scenes;
   if(scenes.includes(orchardPreview.id))return development&&scenes.length===1&&params.getAll('orchard-preview').length===1&&params.get('orchard-preview')==='1'?orchardPreview:presets[0];
-  if(scene===millAtTheBendPreview.id)return presets[0];
   return presets.find(({id})=>id===scene)??presets[0];
  }
- function url(href,preset){
+ // Resolve after the platform hydrates. An existing Classic farm is not migrated
+ // into the tutorial slot or replaced just because the portal default changed.
+ function resumeEntry(href,portal,read){
+  const preset=requested(href,{portal});
+  const farm=load(read(preset.key),preset);
+  if(farm||!defaultGuidedEntry(href,portal))return {preset,farm};
+  const classic=load(read(presets[0].key),presets[0]);
+  return classic?{preset:presets[0],farm:classic}:{preset,farm:null};
+ }
+ function url(href,preset,{portal}={}){
   const next=new URL(href);
-  if(preset===presets[0])next.searchParams.delete('scene');
+  if(preset===presets[0]&&portal!=='crazygames')next.searchParams.delete('scene');
   else next.searchParams.set('scene',preset.id);
   if(preset===millAtTheBendPreview)next.searchParams.set('workshop-preview','1');
   else next.searchParams.delete('workshop-preview');
@@ -154,6 +166,17 @@ const FarmStarts=(()=>{
   if(!sim.valid(farm)||farm.mode!==preset.mode)throw new Error('Invalid starting layout.');
   storage.setItem(preset.key,JSON.stringify(farm));
  }
- return {presets,orchardPreview,millAtTheBendPreview,createMillAtTheBend,requested,url,load,start};
+ const tourKey='rillbarrow.first-build.start-tour';
+ function queueTour(win,enabled){
+  try{if(enabled)win.sessionStorage.setItem(tourKey,'1');else win.sessionStorage.removeItem(tourKey);}catch{}
+ }
+ function takeTour(win){
+  try{
+   const pending=win.sessionStorage.getItem(tourKey)==='1';
+   win.sessionStorage.removeItem(tourKey);
+   return pending;
+  }catch{return false;}
+ }
+ return {queueTour,takeTour,presets,orchardPreview,millAtTheBendPreview,createMillAtTheBend,requested,resumeEntry,url,load,start};
 })();
 if(typeof module!=='undefined')module.exports=FarmStarts;
